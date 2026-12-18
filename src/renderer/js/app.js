@@ -8,6 +8,7 @@ const actions = require('./actions');
 const backup = require('./backup');
 const update = require('./update');
 const boardRatio = require('./board-ratio');
+const tally = require('./tally');
 const { readRenderConfig } = require('./config');
 const { runMigrations } = require('./migrations');
 const { renderTafel } = require('./render/tafel');
@@ -28,7 +29,8 @@ async function start() {
     songs.init({ onSongsChanged: render });
     imageStore.init({ onImagesChanged: render });
     actions.init(canvas);
-    backup.init({ onImported: render });
+    backup.init({ onImported: () => { render(); tally.apply(); } });
+    tally.init();
     update.init().catch((e) => console.warn('Update-Hinweis nicht verfügbar:', e));
 
     render();

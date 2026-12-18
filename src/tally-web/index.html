@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111111">
+    <!-- Als App zum Startbildschirm hinzugefügt: ohne Browserleisten (iPhone/iPad/Android) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Tally">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <title>Tally</title>
+    <link rel="stylesheet" href="tally.css">
+</head>
+<body>
+    <!-- Übersicht aller Eingänge -->
+    <main id="overview">
+        <header class="topbar">
+            <h1>Tally</h1>
+            <span id="connection" class="connection">Verbinde…</span>
+        </header>
+        <p class="hint">Eingang antippen, um ihn im Vollbild als Tally-Licht anzuzeigen.</p>
+        <div id="inputs" class="inputs"></div>
+        <p id="empty" class="empty" hidden>Noch keine Eingänge – wartet auf den ATEM-Mischer…</p>
+        <footer class="legend">
+            <span class="dot program"></span> Programm (auf Sendung)
+            <span class="dot preview"></span> Vorschau
+            <span class="dot idle"></span> Frei
+        </footer>
+    </main>
+
+    <!-- Vollbild-Anzeige eines Eingangs -->
+    <section id="light" class="light" hidden>
+        <button id="backBtn" class="back" type="button" aria-label="Zur Übersicht">‹ Übersicht</button>
+        <div class="light-content">
+            <div id="lightName" class="light-name"></div>
+            <div id="lightState" class="light-state"></div>
+        </div>
+        <div id="lightWarning" class="light-warning" hidden></div>
+        <button id="tapToStart" class="tap-to-start" type="button" hidden>
+            Antippen für Vollbild<br><small>und damit der Bildschirm an bleibt</small>
+        </button>
+    </section>
+
+    <!-- Unsichtbares, stummes Endlos-Video: hält den Bildschirm wach, wo die Wake-Lock-Funktion fehlt -->
+    <video id="keepAwake" class="keep-awake" src="keep-awake.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
+
+    <script src="tally.js"></script>
+</body>
+</html>

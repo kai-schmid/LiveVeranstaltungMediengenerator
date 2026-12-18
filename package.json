@@ -24,10 +24,13 @@
   "devDependencies": {
     "electron": "^30.0.0",
     "electron-builder": "^26.18.0",
-    "electron-packager": "^17.1.2"
+    "electron-packager": "^17.1.2",
+    "jsqr": "1.4.0",
+    "pngjs": "5.0.0"
   },
   "dependencies": {
-    "atem-connection": "^3.3.0"
+    "atem-connection": "^3.3.0",
+    "qrcode": "1.5.4"
   },
   "build": {
     "appId": "de.liedertafel.atem",
@@ -47,8 +50,18 @@
     "win": {
       "icon": "src/icons/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -64,7 +77,13 @@
     },
     "mac": {
       "target": [
-        { "target": "dmg", "arch": ["x64", "arm64"] }
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
       ],
       "category": "public.app-category.video",
       "identity": "-",
@@ -72,8 +91,18 @@
     },
     "linux": {
       "target": [
-        { "target": "deb", "arch": ["x64"] },
-        { "target": "rpm", "arch": ["x64"] }
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "rpm",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "category": "AudioVideo",
       "maintainer": "Kai Schmid <kai.schmid@hvo-connect.de>",

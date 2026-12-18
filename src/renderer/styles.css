@@ -307,6 +307,56 @@ canvas {
 #status.info { color: #4fc3f7; }
 #status.error { color: #ef5350; }
 
+/* ---------- Tally-Licht ---------- */
+.tally-settings {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #333;
+}
+.tally-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.tally-row .inline-check { flex: 1; }
+.tally-port { display: flex; align-items: center; gap: 6px; }
+.tally-port label { margin: 0; }
+.tally-port input { width: 74px; }
+.tally-status { margin-top: 6px; font-size: 11px; color: #aaa; }
+.tally-status.ok { color: #66bb6a; }
+.tally-status.warn { color: #ffca28; }
+.tally-status.error { color: #ef5350; }
+.tally-urls { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
+.tally-url {
+    background: #1a1a1a;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: #4fc3f7;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 12px;
+    cursor: pointer;
+}
+.tally-url:hover { border-color: #4fc3f7; background: #10232e; }
+
+.qr-box { width: 340px; text-align: center; }
+.qr-image {
+    display: block;
+    width: 260px;
+    height: 260px;
+    margin: 4px auto 10px;
+    background: #fff;
+    border-radius: 6px;
+    image-rendering: pixelated;
+}
+.qr-url {
+    display: block;
+    font-size: 13px;
+    color: #4fc3f7;
+    user-select: all;
+    word-break: break-all;
+}
+
 /* ---------- Update-Hinweis ---------- */
 .update-check-info.success { color: #66bb6a; }
 .update-check-info.info { color: #4fc3f7; }
