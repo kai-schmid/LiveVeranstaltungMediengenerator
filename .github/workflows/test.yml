@@ -1,0 +1,69 @@
+# Führt die Tests aus:
+#   Unit-Tests:   reine Logik (Node, schnell)
+#   Render-Tests: zeichnen die Tafel in Electron und prüfen Pixel (Windows, wie beim Haupteinsatz)
+#
+# Läuft automatisch bei jedem Push und Pull Request, lässt sich unter
+# GitHub -> Actions -> "Tests" -> "Run workflow" von Hand starten
+# und wird vom Release-Workflow vor dem Bauen aufgerufen (ein Release entsteht nur, wenn alles grün ist).
+
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git-Ref, der getestet werden soll (z.B. refs/tags/v1.2.3). Leer = auslösender Commit.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit-Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Unit-Tests
+        run: npm test
+
+  render:
+    name: Render-Tests (Electron)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Render-Tests
+        run: npm run test:render

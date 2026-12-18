@@ -101,4 +101,4 @@ function init({ onRender }) {
     });
 }
 
-module.exports = { init, setValue, exportValues, importValues, reload: restoreSettings };
+module.exports = { init, setValue, exportValues, importValues, reload: restoreSettings, applyEnables };

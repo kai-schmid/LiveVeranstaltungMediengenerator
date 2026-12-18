@@ -110,6 +110,10 @@ function renderTafel(canvas, cfg, songs, images) {
     // 2. Tafel, Rahmen und Einschubleisten
     if (cfg.board.opacity > 0) {
         const trim = drawBoard(ctx, rect, s, cfg, images);
+        // Optionale Leiste über der ersten Reihe, damit auch dort Karten zwischen zwei Leisten hängen
+        if (cfg.board.topDivider && rows.length > 0) {
+            drawDivider(ctx, rect, s, cfg, rows[0].y, trim);
+        }
         rows.forEach(row => drawDivider(ctx, rect, s, cfg, row.y + row.h, trim));
     }
 
@@ -120,4 +124,4 @@ function renderTafel(canvas, cfg, songs, images) {
     drawSongs(ctx, rect, s, cfg, songs, rows, images);
 }
 
-module.exports = { renderTafel };
+module.exports = { renderTafel, boardRect, songRows, horizontalScale, BASE_WIDTH };

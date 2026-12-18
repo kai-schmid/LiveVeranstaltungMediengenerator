@@ -49,4 +49,4 @@ function averageColor(sourceCanvas, area) {
     return rgbToHex({ r: r / weight, g: g / weight, b: b / weight });
 }
 
-module.exports = { shade, luminance, averageColor };
+module.exports = { shade, luminance, averageColor, hexToRgb, rgbToHex };

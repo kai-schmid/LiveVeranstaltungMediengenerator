@@ -75,6 +75,10 @@ function drawOnCard(ctx, text, x, centerY, fontPx, cardH, s, cfg) {
 // Wörter bleiben zusammen, Ziffern und Satzzeichen werden einzeln
 const CARD_TOKENS = /[\p{L}.]+|\s+|./gu;
 
+function splitIntoCardTokens(text) {
+    return text.match(CARD_TOKENS) || [];
+}
+
 // Jedes Teilstück auf einer eigenen Karte (Leerzeichen = Lücke); liefert die rechte Kante
 function drawOnDigitCards(ctx, text, x, centerY, fontPx, cardH, s, cfg) {
     const pad = fontPx * CARD.digitPadding;
@@ -83,7 +87,7 @@ function drawOnDigitCards(ctx, text, x, centerY, fontPx, cardH, s, cfg) {
     let left = x - CARD.offsetX * s;
     let right = left;
 
-    (text.match(CARD_TOKENS) || []).forEach(token => {
+    splitIntoCardTokens(text).forEach(token => {
         if (!token.trim()) {
             left += (digitW + 2 * pad) / 2;
             return;
@@ -147,4 +151,4 @@ function drawSongText(ctx, s, cfg, song, pos, darkBoardText) {
     ctx.restore();
 }
 
-module.exports = { drawSongText };
+module.exports = { drawSongText, splitIntoCardTokens };

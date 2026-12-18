@@ -127,4 +127,4 @@ function init({ onImported: callback }) {
     });
 }
 
-module.exports = { init, FORMAT, FORMAT_VERSION };
+module.exports = { init, validate, FORMAT, FORMAT_VERSION };

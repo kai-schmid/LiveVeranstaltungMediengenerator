@@ -26,4 +26,4 @@ function init({ setValue }) {
     });
 }
 
-module.exports = { init, update };
+module.exports = { init, update, formatRatio };

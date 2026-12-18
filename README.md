@@ -150,6 +150,7 @@ Die Zeile **🎚️ Master** wirkt mit Helligkeit und Tönung auf **alles außer
 | **Kartenfarbe** | Farbe der Einschub-Karten. |
 | **Kartenhöhe** | Höhe der Karten im Verhältnis zur Zeile. |
 | **Ziffern-Abstand** | Abstand zwischen den einzelnen Ziffern-Karten. |
+| **Leiste über der ersten Reihe** | Zeichnet eine zusätzliche Einschubleiste oberhalb der ersten Reihe, sodass auch dort die Karten zwischen zwei Leisten hängen. Abschalten, wenn die Tafel oben ohne Leiste beginnen soll. |
 | **Eigene Schriftfarbe** | Eigene Farben für Liednummer und Strophen. Ohne Haken wählt die App automatisch eine gut lesbare Farbe passend zur Tafel. |
 
 ### ⚙️ Erweitert (ATEM- & Monitor-Einstellungen)
@@ -265,6 +266,19 @@ npm run dist:mac     # macOS: dmg (nur auf einem Mac)
 npm run dist:linux   # Linux: deb + rpm
 ```
 
+### Tests
+
+```bash
+npm test             # Unit-Tests: Logik ohne Oberfläche (Node, wenige Sekunden)
+npm run test:render  # Render-Tests: zeichnen die Tafel in Electron und prüfen einzelne Pixel
+npm run test:all     # beides nacheinander
+```
+
+- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten.
+- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen.
+
+GitHub Actions führt beide bei jedem Push aus (`.github/workflows/test.yml`).
+
 **Release veröffentlichen:** Einen Versions-Tag pushen – GitHub Actions baut dann alle Plattformen und hängt die Dateien an ein neues Release:
 
 ```bash
@@ -285,6 +299,8 @@ src/renderer/js/render/      Zeichnen der Tafel (Hintergrund, Holz, Rahmen, Schr
 src/preview/                 Vollbild-Fenster
 src/icons/                   App-Icon
 docs/screenshots/            Bilder für diese README
+test/unit/                   Unit-Tests (Node)
+test/render/                 Render-Tests (Electron)
 ```
 
 ---

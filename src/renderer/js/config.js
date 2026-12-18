@@ -43,7 +43,8 @@ function readRenderConfig() {
             posY: percent('boardPosY'),
             borderMode: value('borderMode'),       // 'style' | 'custom' | 'wood' | 'texture'
             customBorder: { outer: value('customBorderColor'), inner: value('customInnerBorderColor') },
-            frameTint: percent('frameTextureTint')  // Tönung des Textur-Rahmens 0..1
+            frameTint: percent('frameTextureTint'), // Tönung des Textur-Rahmens 0..1
+            topDivider: checked('topDivider')       // Leiste über der ersten Reihe
         },
         text: {
             strophenSize: number('strophenSize'),

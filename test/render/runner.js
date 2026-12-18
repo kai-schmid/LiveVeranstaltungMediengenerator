@@ -1,0 +1,34 @@
+// Electron-Hauptprozess der Render-Tests: öffnet ein unsichtbares Fenster, lässt dort die Tests laufen
+// und beendet sich mit Exit-Code 0 (alles grün) oder 1.
+const { app, BrowserWindow, ipcMain } = require('electron');
+const path = require('path');
+
+// Mit GPU laufen die Tests in Sekunden. Ohne GPU (z.B. in CI) zeichnet Chromium per Software
+// und braucht pro Full-HD-Bild mehrere Sekunden – daher das großzügige Zeitlimit.
+const TIMEOUT_MS = 180000;
+
+app.whenReady().then(() => {
+    const timer = setTimeout(() => {
+        console.error(`✖ Render-Tests nach ${TIMEOUT_MS / 1000} s abgebrochen.`);
+        app.exit(1);
+    }, TIMEOUT_MS);
+
+    ipcMain.once('render-tests-done', (event, { passed, failed }) => {
+        clearTimeout(timer);
+        console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
+        app.exit(failed === 0 && passed > 0 ? 0 : 1);
+    });
+    ipcMain.on('render-tests-log', (event, line) => console.log(line));
+
+    const win = new BrowserWindow({
+        show: false,
+        width: 800,
+        height: 600,
+        webPreferences: { nodeIntegration: true, contextIsolation: false }
+    });
+    win.webContents.on('render-process-gone', (event, details) => {
+        console.error('✖ Renderer abgestürzt:', details.reason);
+        app.exit(1);
+    });
+    win.loadFile(path.join(__dirname, 'render-tests.html'));
+});

@@ -34,18 +34,21 @@ function compareVersions(a, b) {
     return va.pre.localeCompare(vb.pre, undefined, { numeric: true });
 }
 
-/** Sucht die zur laufenden Installation passende Datei im Release */
-function pickAsset(assets) {
+/**
+ * Sucht die zur laufenden Installation passende Datei im Release.
+ * @param system { platform, arch, env } – standardmäßig das laufende System (für Tests austauschbar)
+ */
+function pickAsset(assets, system = { platform: process.platform, arch: process.arch, env: process.env }) {
     const names = assets.map((a) => ({ a, n: a.name.toLowerCase() }));
     const find = (fn) => (names.find(fn) || {}).a;
 
-    if (process.platform === 'win32') {
+    if (system.platform === 'win32') {
         // electron-builder setzt diese Variable, wenn die portable EXE läuft
-        const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+        const portable = !!system.env.PORTABLE_EXECUTABLE_FILE;
         return find(({ n }) => n.endsWith('.exe') && n.includes(portable ? 'portable' : 'setup'));
     }
-    if (process.platform === 'darwin') {
-        return find(({ n }) => n.endsWith('.dmg') && n.includes(process.arch))
+    if (system.platform === 'darwin') {
+        return find(({ n }) => n.endsWith('.dmg') && n.includes(system.arch))
             || find(({ n }) => n.endsWith('.dmg'));
     }
     // Linux: deb oder rpm lässt sich nicht sicher erkennen -> Release-Seite
@@ -90,4 +93,4 @@ function isAllowedExternalUrl(url) {
     return typeof url === 'string' && url.startsWith(`https://github.com/${REPO}/`);
 }
 
-module.exports = { checkForUpdates, compareVersions, isAllowedExternalUrl };
+module.exports = { checkForUpdates, compareVersions, isAllowedExternalUrl, pickAsset, parseRepo };
