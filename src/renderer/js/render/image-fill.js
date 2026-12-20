@@ -26,6 +26,27 @@ function drawTiled(ctx, img, area, scale, seamless) {
     }
 }
 
+// Mit Helligkeit werden die Kacheln erst ungefiltert zusammengesetzt und dann in einem Schritt
+// gefiltert – ein Filter je Kachel ist ohne Grafikbeschleunigung sehr langsam.
+function drawTiledFiltered(ctx, img, area, scale, seamless, filter) {
+    if (filter === 'none') {
+        drawTiled(ctx, img, area, scale, seamless);
+        return;
+    }
+    const ox = Math.floor(area.x);
+    const oy = Math.floor(area.y);
+    const layer = document.createElement('canvas');
+    layer.width = Math.max(1, Math.ceil(area.x + area.w) - ox);
+    layer.height = Math.max(1, Math.ceil(area.y + area.h) - oy);
+    const lctx = layer.getContext('2d');
+    lctx.translate(-ox, -oy);
+    drawTiled(lctx, img, area, scale, seamless);
+
+    ctx.filter = filter;
+    ctx.drawImage(layer, ox, oy);
+    ctx.filter = 'none';
+}
+
 function drawCover(ctx, img, area, scale) {
     const imgRatio = img.width / img.height;
     let baseW = area.w;
@@ -48,7 +69,7 @@ function applyTint(ctx, area, layer) {
     if (layer.tintAlpha <= 0) return;
     ctx.save();
     ctx.shadowColor = 'transparent';
-    ctx.filter = `brightness(${layer.brightness}%)`;
+    if (layer.brightness !== 100) ctx.filter = `brightness(${layer.brightness}%)`;
     ctx.fillStyle = layer.tintColor;
 
     ctx.globalAlpha = layer.tintAlpha;
@@ -71,13 +92,14 @@ function drawImageFill(ctx, img, area, layer) {
     ctx.rect(area.x, area.y, area.w, area.h);
     ctx.clip();
 
-    ctx.filter = `brightness(${layer.brightness}%)`;
+    const brightness = layer.brightness !== 100 ? `brightness(${layer.brightness}%)` : 'none';
     if (layer.mode === 'tile') {
-        drawTiled(ctx, img, area, layer.scale, layer.seamless);
+        drawTiledFiltered(ctx, img, area, layer.scale, layer.seamless, brightness);
     } else {
+        ctx.filter = brightness;
         drawCover(ctx, img, area, layer.scale);
+        ctx.filter = 'none';
     }
-    ctx.filter = 'none';
 
     applyTint(ctx, area, layer);
     ctx.restore();

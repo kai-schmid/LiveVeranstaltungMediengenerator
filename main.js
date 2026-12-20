@@ -54,8 +54,8 @@ function registerIpcHandlers() {
         }
     });
 
-    ipcMain.on('update-preview-image', (event, dataUrl) => {
-        previewWindow.sendFrame(dataUrl);
+    ipcMain.on('update-preview-image', (event, png) => {
+        previewWindow.sendFrame(png);
     });
 
     ipcMain.handle('upload-to-atem', (event, params) => uploadStillToAtem(params));

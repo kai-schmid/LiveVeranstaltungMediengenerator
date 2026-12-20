@@ -50,9 +50,9 @@ function close() {
     }
 }
 
-function sendFrame(dataUrl) {
+function sendFrame(png) {
     if (isOpen()) {
-        win.webContents.send('frame-update', dataUrl);
+        win.webContents.send('frame-update', png);
     }
 }
 

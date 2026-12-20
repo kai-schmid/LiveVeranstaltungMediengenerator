@@ -41,8 +41,15 @@
     <script>
         const { ipcRenderer } = require('electron');
 
-        ipcRenderer.on('frame-update', (e, dataUrl) => {
-            document.getElementById('liveImg').src = dataUrl;
+        // Bilder kommen als PNG-Bytes; die vorherige Blob-URL wird erst nach dem Laden
+        // des neuen Bildes freigegeben, damit nichts flackert.
+        const liveImg = document.getElementById('liveImg');
+        let currentUrl = null;
+        ipcRenderer.on('frame-update', (e, png) => {
+            const previous = currentUrl;
+            currentUrl = URL.createObjectURL(new Blob([png], { type: 'image/png' }));
+            liveImg.src = currentUrl;
+            if (previous) liveImg.decode().catch(() => {}).finally(() => URL.revokeObjectURL(previous));
         });
 
         document.body.addEventListener('dblclick', () => window.close());

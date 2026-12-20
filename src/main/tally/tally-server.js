@@ -103,7 +103,10 @@ function createTallyServer({ getSnapshot, onClientsChanged = () => {}, webRoot =
         },
 
         broadcast(snapshot) {
-            clients.forEach(res => sendEvent(res, snapshot));
+            const message = `data: ${JSON.stringify(snapshot)}
+
+`;   // einmal serialisieren, nicht je Gerät
+            clients.forEach(res => res.write(message));
         },
 
         clientCount() {
