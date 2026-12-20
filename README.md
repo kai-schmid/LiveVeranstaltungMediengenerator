@@ -52,9 +52,25 @@ Die fertigen Programme gibt es auf der Seite **[Releases](https://github.com/kai
 | macOS | `Liedertafel-…-mac-arm64.dmg` / `…-x64.dmg` | arm64 für Apple-Silicon (M1 und neuer), x64 für Intel-Macs. |
 | Linux | `.deb` / `.rpm` | Für Debian/Ubuntu bzw. Fedora/openSUSE. |
 
-> **Hinweis zu Warnmeldungen:** Die Programme sind nicht mit einem kostenpflichtigen Zertifikat signiert.
+> **Hinweis zu Warnmeldungen:** Die Windows-Programme sind mit einem **selbst ausgestellten** Zertifikat signiert, nicht mit einem kostenpflichtigen. Windows kennt es zunächst nicht.
 > - **Windows** zeigt deshalb evtl. „Der Computer wurde durch Windows geschützt“ → *Weitere Informationen* → *Trotzdem ausführen*.
+> - Auf eigenen Rechnern (z. B. dem Technik-PC) lässt sich das Zertifikat einmalig als vertrauenswürdig eintragen, siehe [Zertifikat einmalig vertrauen](#zertifikat-einmalig-vertrauen-windows).
 > - **macOS** meldet evtl., dass die App nicht geöffnet werden kann → im Finder **Rechtsklick auf die App → Öffnen** und bestätigen.
+
+### Zertifikat einmalig vertrauen (Windows)
+
+Jedes Release enthält die Datei `Liedertafel-CodeSigning.cer` (dieselbe liegt im Repo unter [`certs/`](certs/)).
+Ihr Fingerabdruck lautet `FD31FA81E97DF46C3E99F0B4B1987462B518CC04`.
+
+In einer **PowerShell als Administrator** im Download-Ordner:
+
+```powershell
+Import-Certificate -FilePath .\Liedertafel-CodeSigning.cer -CertStoreLocation Cert:\LocalMachine\Root
+Import-Certificate -FilePath .\Liedertafel-CodeSigning.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher
+```
+
+Danach zeigt Windows „Kai Schmid (Liedertafel)“ als bestätigten Herausgeber an.
+Nur auf Rechnern machen, die du selbst betreust – und nur mit dem Zertifikat aus diesem Repo bzw. den offiziellen Releases.
 
 ---
 
@@ -314,6 +330,19 @@ npm run dist:win     # Windows: Installer + portable EXE  -> dist/
 npm run dist:mac     # macOS: dmg (nur auf einem Mac)
 npm run dist:linux   # Linux: deb + rpm
 ```
+
+### Code-Signatur (Windows)
+
+Der Release-Workflow signiert die Windows-EXEs, wenn diese **Repository-Secrets** gesetzt sind
+(GitHub → Settings → Secrets and variables → Actions):
+
+| Secret | Inhalt |
+|---|---|
+| `WIN_CSC_LINK` | das `.pfx`-Zertifikat als Base64 |
+| `WIN_CSC_KEY_PASSWORD` | Passwort der `.pfx` |
+
+Fehlen sie, wird unsigniert gebaut (mit Warnung im Workflow). Der private Schlüssel gehört **nie** ins Repo – nur das öffentliche `certs/Liedertafel-CodeSigning.cer`.
+Lokal signiert `npm run dist:win` genauso, wenn die beiden Variablen in der Umgebung gesetzt sind.
 
 ### Tests
 

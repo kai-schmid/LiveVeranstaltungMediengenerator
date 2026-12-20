@@ -85,11 +85,29 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      - name: Signier-Zertifikat prüfen (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+        run: |
+          if [ -z "$WIN_CSC_LINK" ]; then
+            echo "::warning::Secret WIN_CSC_LINK fehlt – die Windows-Programme werden NICHT signiert."
+          fi
+
       - name: App bauen
         run: npx electron-builder ${{ matrix.target }} --publish never
         env:
-          # Kein Code-Signing-Zertifikat: keine Suche im Schlüsselbund (macOS) / Zertifikatspeicher (Windows)
+          # Keine Suche im Schlüsselbund (macOS) / Zertifikatspeicher (Windows)
           CSC_IDENTITY_AUTO_DISCOVERY: false
+          # Selbst signiertes Zertifikat (nur Windows): .pfx als Base64 + Passwort, siehe README "Code-Signatur"
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+      - name: Öffentliches Zertifikat beilegen (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp certs/Liedertafel-CodeSigning.cer dist/
 
       - name: Installationspakete hochladen
         uses: actions/upload-artifact@v4
@@ -97,6 +115,7 @@ jobs:
           name: liedertafel-${{ matrix.name }}
           path: |
             dist/*.exe
+            dist/*.cer
             dist/*.dmg
             dist/*.deb
             dist/*.rpm
