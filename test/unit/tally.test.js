@@ -7,6 +7,7 @@ const { TallyService, getLanAddresses } = require('../../src/main/tally/tally-se
 const { describeStatus, qrDataUrl } = require('../../src/renderer/js/tally');
 const { PNG } = require('pngjs');
 const jsQR = require('jsqr');
+const { AtemStateUtil, listVisibleInputs } = require('atem-connection');
 
 // ---------- Beispiel-Zustand eines ATEM ----------
 
@@ -42,6 +43,58 @@ describe('Tally-Übersicht aus dem ATEM-Zustand', () => {
         assert.equal(list.find(i => i.id === 1).preview, true);
     });
 
+    test('per Key auf Sendung: Programm, auch wenn das ATEM-Signal nur Vorschau meldet', () => {
+        const signal = { 1: { program: true, preview: false }, 3: { program: false, preview: true } };
+        const cam3 = buildInputList(atemState, signal, () => ({ program: [1, 3], preview: [2, 3] }))
+            .find(i => i.id === 3);
+        assert.equal(cam3.program, true);
+    });
+
+    test('ATEM-Signal "Programm" bleibt, auch wenn die eigene Auswertung es nicht sieht', () => {
+        const cam1 = buildInputList(atemState, tallyBySource, () => ({ program: [], preview: [] }))
+            .find(i => i.id === 1);
+        assert.equal(cam1.program, true);
+    });
+
+    // Echte Auswertung aus atem-connection, so wie sie die App verwendet (M/E 1)
+    function mixerState() {
+        const state = AtemStateUtil.Create();
+        state.inputs = atemState.inputs;
+        const me = AtemStateUtil.getMixEffect(state, 0);
+        me.programInput = 1;
+        me.previewInput = 2;
+        return { state, me };
+    }
+    const computedFor = state => () => ({
+        program: listVisibleInputs('program', state, 0),
+        preview: listVisibleInputs('preview', state, 0)
+    });
+
+    test('Upstream-Key auf Sendung: Key-Quelle ist Programm', () => {
+        const { state, me } = mixerState();
+        const usk = AtemStateUtil.getUpstreamKeyer(me, 0);
+        usk.fillSource = 3;
+        usk.onAir = true;
+        const list = buildInputList(state, { 1: { program: true, preview: false } }, computedFor(state));
+        assert.deepEqual(list.filter(i => i.program).map(i => i.id), [1, 3]);
+    });
+
+    test('Upstream-Key nicht auf Sendung: Key-Quelle ist nicht Programm', () => {
+        const { state, me } = mixerState();
+        AtemStateUtil.getUpstreamKeyer(me, 0).fillSource = 3;
+        const list = buildInputList(state, null, computedFor(state));
+        assert.deepEqual(list.filter(i => i.program).map(i => i.id), [1]);
+    });
+
+    test('Downstream-Key auf Sendung: Key-Quelle ist Programm', () => {
+        const { state } = mixerState();
+        const dsk = AtemStateUtil.getDownstreamKeyer(state, 0);
+        dsk.sources = { fillSource: 3, cutSource: 3 };
+        dsk.onAir = true;
+        const list = buildInputList(state, null, computedFor(state));
+        assert.deepEqual(list.filter(i => i.program).map(i => i.id), [1, 3]);
+    });
+
     test('Fehler im Nachbilden führt nicht zum Absturz', () => {
         const list = buildInputList(atemState, null, () => { throw new Error('kaputt'); });
         assert.ok(list.every(i => !i.program && !i.preview));
@@ -72,13 +125,15 @@ describe('Tally-Übersicht aus dem ATEM-Zustand', () => {
 
 // ---------- Webserver ----------
 
-function get(port, path, method = 'GET') {
+function get(port, path, method = 'GET', headers = {}) {
     return new Promise((resolve, reject) => {
-        const req = http.request({ host: '127.0.0.1', port, path, method }, res => {
-            let body = '';
-            res.setEncoding('utf8');
-            res.on('data', chunk => { body += chunk; });
-            res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'] || '', body }));
+        const req = http.request({ host: '127.0.0.1', port, path, method, headers }, res => {
+            const chunks = [];
+            res.on('data', chunk => chunks.push(chunk));
+            res.on('end', () => {
+                const bytes = Buffer.concat(chunks);
+                resolve({ status: res.statusCode, type: res.headers['content-type'] || '', headers: res.headers, bytes, body: bytes.toString('utf8') });
+            });
         });
         req.on('error', reject);
         req.end();
@@ -138,6 +193,27 @@ describe('Tally-Webserver', () => {
             assert.equal(res.status, 200, path);
             assert.match(res.type, type, path);
         }
+    });
+
+    test('Wach-Video wird in Teilen geliefert (Safari auf iPhone/iPad braucht das)', async () => {
+        const full = await get(port, '/keep-awake.mp4');
+        assert.equal(full.headers['accept-ranges'], 'bytes');
+        const size = full.bytes.length;
+
+        const first = await get(port, '/keep-awake.mp4', 'GET', { Range: 'bytes=0-1' });
+        assert.equal(first.status, 206);
+        assert.equal(first.headers['content-range'], `bytes 0-1/${size}`);
+        assert.deepEqual(first.bytes, full.bytes.subarray(0, 2));
+
+        const rest = await get(port, '/keep-awake.mp4', 'GET', { Range: 'bytes=100-' });
+        assert.equal(rest.status, 206);
+        assert.deepEqual(rest.bytes, full.bytes.subarray(100));
+
+        const tail = await get(port, '/keep-awake.mp4', 'GET', { Range: 'bytes=-10' });
+        assert.deepEqual(tail.bytes, full.bytes.subarray(size - 10));
+
+        const invalid = await get(port, '/keep-awake.mp4', 'GET', { Range: `bytes=${size}-` });
+        assert.equal(invalid.status, 416);
     });
 
     test('/state.json enthält die aktuelle Übersicht', async () => {

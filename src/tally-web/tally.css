@@ -94,6 +94,7 @@ h1 { margin: 0; font-size: 22px; }
 .light {
     position: fixed;
     inset: 0;
+    z-index: 1;   /* über dem Wach-Video */
     background: var(--idle);
     display: flex;
     align-items: center;
@@ -170,12 +171,15 @@ h1 { margin: 0; font-size: 22px; }
 .tap-to-start small { font-size: 16px; font-weight: 400; opacity: 0.85; }
 
 /* Das Wach-halten-Video muss technisch "sichtbar" sein, darf aber nicht stören */
+/* Browser halten den Bildschirm für ein stummes Video nur wach, wenn es gut sichtbar und groß ist
+   (Chrome: über 75 % im Bild und über 20 % der Fensterfläche). Deshalb füllt das Video das ganze
+   Fenster – liegt aber unter dem farbigen Tally-Licht und ist so nicht zu sehen. */
 .keep-awake {
     position: fixed;
-    right: 0;
-    bottom: 0;
-    width: 2px;
-    height: 2px;
-    opacity: 0.01;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: 0;
     pointer-events: none;
 }

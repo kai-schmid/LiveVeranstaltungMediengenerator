@@ -48,14 +48,46 @@ function createTallyServer({ getSnapshot, onClientsChanged = () => {}, webRoot =
         });
     }
 
-    function handleStatic(entry, res) {
+    // Safari (iPhone/iPad) spielt Videos nur ab, wenn der Server Teilbereiche liefern kann ("Range")
+    function parseRange(header, size) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+        if (!match || (match[1] === '' && match[2] === '')) return null;
+        let start;
+        let end;
+        if (match[1] === '') {          // "bytes=-500": die letzten 500 Bytes
+            start = Math.max(0, size - Number(match[2]));
+            end = size - 1;
+        } else {
+            start = Number(match[1]);
+            end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
+        }
+        return start <= end && start < size ? { start, end } : 'invalid';
+    }
+
+    function handleStatic(entry, req, res) {
         fs.readFile(path.join(webRoot, entry.file), (err, content) => {
             if (err) {
                 res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
                 res.end('Datei fehlt');
                 return;
             }
-            res.writeHead(200, { 'Content-Type': entry.type, 'Cache-Control': 'no-cache' });
+            const headers = { 'Content-Type': entry.type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+            const range = parseRange(req.headers.range, content.length);
+            if (range === 'invalid') {
+                res.writeHead(416, { 'Content-Range': `bytes */${content.length}` });
+                res.end();
+                return;
+            }
+            if (range) {
+                res.writeHead(206, {
+                    ...headers,
+                    'Content-Range': `bytes ${range.start}-${range.end}/${content.length}`,
+                    'Content-Length': range.end - range.start + 1
+                });
+                res.end(content.subarray(range.start, range.end + 1));
+                return;
+            }
+            res.writeHead(200, { ...headers, 'Content-Length': content.length });
             res.end(content);
         });
     }
@@ -75,7 +107,7 @@ function createTallyServer({ getSnapshot, onClientsChanged = () => {}, webRoot =
             return;
         }
         const entry = STATIC_FILES[pathname];
-        if (entry) return handleStatic(entry, res);
+        if (entry) return handleStatic(entry, req, res);
 
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Nicht gefunden');
@@ -103,9 +135,7 @@ function createTallyServer({ getSnapshot, onClientsChanged = () => {}, webRoot =
         },
 
         broadcast(snapshot) {
-            const message = `data: ${JSON.stringify(snapshot)}
-
-`;   // einmal serialisieren, nicht je Gerät
+            const message = `data: ${JSON.stringify(snapshot)}\n\n`;   // einmal serialisieren, nicht je Gerät
             clients.forEach(res => res.write(message));
         },
 

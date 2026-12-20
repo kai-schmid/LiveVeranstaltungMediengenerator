@@ -82,7 +82,23 @@ async function runTallyWebTests(log) {
             assert.equal(await js(win, `document.getElementById('lightWarning').hidden`), true);
         }],
         ['Bildschirm-wach-Video läuft im Vollbild', async () => {
-            await waitFor(win, `!document.getElementById('keepAwake').paused || (navigator.wakeLock && window.isSecureContext)`);
+            await waitFor(win, `!document.getElementById('keepAwake').paused`);
+        }],
+        ['Wach-Video ist groß genug, damit der Browser den Bildschirm anlässt, aber verdeckt', async () => {
+            // Chrome: stummes Video hält nur wach, wenn > 75 % sichtbar und > 20 % der Fensterfläche
+            const r = await js(win, `(() => {
+                const v = document.getElementById('keepAwake').getBoundingClientRect();
+                const w = Math.min(v.right, innerWidth) - Math.max(v.left, 0);
+                const h = Math.min(v.bottom, innerHeight) - Math.max(v.top, 0);
+                const visible = Math.max(0, w) * Math.max(0, h);
+                const cx = innerWidth / 2, cy = innerHeight / 2;
+                return { ofVideo: visible / (v.width * v.height), ofWindow: visible / (innerWidth * innerHeight),
+                         onTop: document.elementFromPoint(cx, cy).id || document.elementFromPoint(cx, cy).className };
+            })()`);
+            assert.ok(r.ofVideo > 0.75, `nur ${r.ofVideo} des Videos sichtbar`);
+            assert.ok(r.ofWindow > 0.2, `Video bedeckt nur ${r.ofWindow} des Fensters`);
+            assert.notEqual(r.onTop, 'keepAwake', 'Video darf das Tally-Licht nicht verdecken');
+            assert.match(await js(win, `getComputedStyle(document.getElementById('light')).backgroundColor`), /rgb\(224, 27, 27\)|rgb\(18, 166, 43\)|rgb\(42, 42, 42\)/);
         }],
         ['Zurück-Knopf führt zur Übersicht und stoppt das Wach-Video', async () => {
             await js(win, `document.getElementById('backBtn').click()`);
@@ -90,6 +106,7 @@ async function runTallyWebTests(log) {
             assert.equal(await js(win, `document.getElementById('light').hidden`), true);
             assert.equal(await js(win, `location.hash`), '');
             assert.equal(await js(win, `document.getElementById('keepAwake').paused`), true);
+            assert.equal(await js(win, `document.getElementById('keepAwake').hidden`), true);
         }],
         ['Gemerkte Adresse öffnet direkt den Eingang (mit Hinweis zum Antippen)', async () => {
             await win.loadURL(`${base}#/eingang/2`);
