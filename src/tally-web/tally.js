@@ -16,6 +16,7 @@
     let selectedId = null;        // Eingang im Vollbild (null = Übersicht)
     let hideControlsTimer = null;
     let wakeLock = null;
+    let keepAwakeActive = false;  // soll der Bildschirm gerade wach bleiben?
 
     // ---------- Zustand eines Eingangs ----------
 
@@ -165,33 +166,47 @@
 
     // ---------- Bildschirm wach halten ----------
     // 1. Wake-Lock-API (nur in "sicheren" Umgebungen, z.B. https oder localhost)
-    // 2. sonst: stummes, unsichtbares Endlos-Video – Handys/Tablets schalten während Videowiedergabe nicht ab
+    // 2. zusätzlich immer: stummes Endlos-Video hinter dem Tally-Licht. Im lokalen Netz (http://)
+    //    gibt es keine Wake-Lock-API; Handys/Tablets schalten während einer sichtbaren Videowiedergabe
+    //    aber nicht ab. Das Video läuft auch neben dem Wake-Lock, falls dieser unterwegs verloren geht.
 
-    async function keepScreenAwake() {
-        if ('wakeLock' in navigator && window.isSecureContext) {
-            try {
-                wakeLock = await navigator.wakeLock.request('screen');
-                wakeLock.addEventListener('release', () => { wakeLock = null; });
-                return;
-            } catch (e) { /* weiter mit Video */ }
-        }
+    function playKeepAwakeVideo() {
+        keepAwakeVideo.hidden = false;
         try {
             const result = keepAwakeVideo.play();
             if (result && result.catch) result.catch(() => {});
         } catch (e) { /* ignorieren */ }
     }
 
+    async function keepScreenAwake() {
+        keepAwakeActive = true;
+        playKeepAwakeVideo();
+        if ('wakeLock' in navigator && window.isSecureContext && !wakeLock) {
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+                wakeLock.addEventListener('release', () => { wakeLock = null; });
+            } catch (e) { /* Video übernimmt */ }
+        }
+    }
+
     function releaseScreenAwake() {
+        keepAwakeActive = false;
         if (wakeLock) {
             wakeLock.release().catch(() => {});
             wakeLock = null;
         }
         keepAwakeVideo.pause();
+        keepAwakeVideo.hidden = true;
     }
+
+    // Manche Browser halten das Video selbst an (z.B. Energiesparmodus) -> sofort weiterspielen
+    keepAwakeVideo.addEventListener('pause', () => {
+        if (keepAwakeActive && document.visibilityState === 'visible') setTimeout(playKeepAwakeVideo, 500);
+    });
 
     // Browser geben den Wake-Lock beim Wechsel in den Hintergrund frei -> beim Zurückkehren neu anfordern
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && selectedId !== null) keepScreenAwake();
+        if (document.visibilityState === 'visible' && keepAwakeActive) keepScreenAwake();
     });
 
     // ---------- Navigation ----------

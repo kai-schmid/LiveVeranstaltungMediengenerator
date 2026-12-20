@@ -41,8 +41,8 @@ class AtemTally extends EventEmitter {
             }
         });
         atem.on('stateChanged', (state, paths) => {
-            // Namen der Eingänge oder Bildmischung geändert
-            if (paths.some(p => p.startsWith('inputs') || p.startsWith('video.mixEffects'))) {
+            // Namen der Eingänge oder Bildmischung geändert (inkl. Keyer, Downstream-Keyer, SuperSource)
+            if (paths.some(p => p.startsWith('inputs') || p.startsWith('video'))) {
                 this.queueUpdate();
             }
         });
@@ -73,8 +73,8 @@ class AtemTally extends EventEmitter {
             ip: this.ip,
             atemState: atem ? atem.state : null,
             tallyBySource: this.tallyBySource,
-            // Ältere Geräte ohne TlSr: Tally aus dem Bildmischer-Zustand (M/E 1) nachbilden
-            fallbackTally: atem && atem.state
+            // Zusätzlich selbst ausgewertet (M/E 1 inkl. Keyer) – siehe tally-state.js
+            computedTally: atem && atem.state
                 ? () => ({ program: listVisibleInputs('program', atem.state, 0), preview: listVisibleInputs('preview', atem.state, 0) })
                 : null
         });

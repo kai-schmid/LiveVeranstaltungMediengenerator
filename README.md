@@ -224,7 +224,7 @@ Die Statuszeile zeigt, ob der ATEM verbunden ist, wie viele Eingänge erkannt wu
 
 ### Bedienung der Website
 
-- Die **Übersicht** zeigt alle Eingänge des Mischers mit ihren Namen aus dem ATEM: **rot = Programm** (auf Sendung), **grün = Vorschau**, grau = frei. Änderungen erscheinen ohne Verzögerung, ein Neuladen ist nicht nötig.
+- Die **Übersicht** zeigt alle Eingänge des Mischers mit ihren Namen aus dem ATEM: **rot = Programm** (auf Sendung), **grün = Vorschau**, grau = frei. Auch ein Eingang, der per **Key** (Upstream- oder Downstream-Keyer) auf Sendung ist, leuchtet rot. Änderungen erscheinen ohne Verzögerung, ein Neuladen ist nicht nötig.
 - **Eingang antippen** → der Eingang füllt den ganzen Bildschirm in seiner Tally-Farbe, mit großem Namen. Ideal, um das Handy an die Kamera zu klemmen.
 - **‹ Übersicht** (erscheint nach Antippen des Bildschirms oben links) oder **Esc** führt zurück.
 - Die Adresse merkt sich den Eingang (z. B. `…/#/eingang/3`). Als Lesezeichen oder auf dem Startbildschirm gespeichert, öffnet das Gerät direkt diesen Eingang – einmal antippen, dann geht es ins Vollbild.
@@ -232,7 +232,7 @@ Die Statuszeile zeigt, ob der ATEM verbunden ist, wie viele Eingänge erkannt wu
 
 ### Bildschirm bleibt an
 
-Solange ein Eingang im Vollbild angezeigt wird, verhindert die Seite, dass der Bildschirm des Geräts ausgeht oder sperrt. Dafür nutzt sie die *Wake-Lock*-Funktion des Browsers, und wo diese im lokalen Netz nicht verfügbar ist, ein unsichtbares, stummes Mini-Video in Endlosschleife – während ein Video läuft, schalten Handys und Tablets den Bildschirm nicht ab. Zurück in der Übersicht darf der Bildschirm wieder ausgehen.
+Solange ein Eingang im Vollbild angezeigt wird, verhindert die Seite, dass der Bildschirm des Geräts ausgeht oder sperrt. Dafür nutzt sie die *Wake-Lock*-Funktion des Browsers, und wo diese im lokalen Netz nicht verfügbar ist, ein stummes Video in Endlosschleife, das verdeckt hinter der Tally-Farbe läuft – während ein sichtbares Video läuft, schalten Handys und Tablets den Bildschirm nicht ab. Zurück in der Übersicht darf der Bildschirm wieder ausgehen.
 
 > Das Gerät sollte dabei am Ladekabel hängen. Energiesparmodi mancher Hersteller können das Wachhalten trotzdem unterbinden – dann in den Geräte-Einstellungen die automatische Bildschirmsperre verlängern.
 
@@ -324,7 +324,7 @@ npm run test:all     # beides nacheinander
 ```
 
 - **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes).
-- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video und Verhalten bei Verbindungsabbruch.
+- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video (läuft und ist groß genug) und Verhalten bei Verbindungsabbruch.
 
 GitHub Actions führt beide bei jedem Push aus (`.github/workflows/test.yml`).
 
