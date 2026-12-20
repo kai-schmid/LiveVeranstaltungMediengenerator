@@ -306,6 +306,23 @@
                 </div>
             </div>
 
+            <!-- Tally-Licht: Website mit Programm/Vorschau aller ATEM-Eingänge -->
+            <div class="tally-settings">
+                <div class="tally-row">
+                    <label class="inline-check">
+                        <input type="checkbox" id="tallyEnabled" data-setting="store">
+                        <span>🔴 <b>Tally-Licht-Website</b> aktivieren</span>
+                    </label>
+                    <div class="tally-port">
+                        <label for="tallyPort">Port</label>
+                        <input type="number" id="tallyPort" value="8090" min="1025" max="65535" data-setting="store">
+                    </div>
+                    <button class="btn-small" id="tallyOpenBtn" disabled>🌐 Im Browser öffnen</button>
+                </div>
+                <div id="tallyStatus" class="tally-status">Aus – Handys/Tablets im selben Netz können die Seite als Tally-Licht nutzen.</div>
+                <div id="tallyUrls" class="tally-urls"></div>
+            </div>
+
             <!-- Sicherung: alle Einstellungen, Lieder und beide Bilder als JSON -->
             <input type="file" id="backupInput" accept=".json,application/json" hidden>
             <div class="backup-row">
@@ -347,6 +364,20 @@
             <div class="modal-buttons">
                 <button class="btn-small" id="valueModalCancel">Abbrechen</button>
                 <button class="btn-ok" id="valueModalOk">Übernehmen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR-Code einer Tally-Adresse zum Abscannen mit Handy/Tablet -->
+    <div class="modal-overlay" id="qrModal">
+        <div class="modal-box qr-box">
+            <h3>📱 Tally-Licht auf Handy/Tablet öffnen</h3>
+            <img id="qrImage" class="qr-image" alt="QR-Code der Tally-Adresse">
+            <code id="qrUrl" class="qr-url"></code>
+            <div class="modal-hint">Mit der Kamera-App scannen. Das Gerät muss im selben Netzwerk/WLAN sein.</div>
+            <div class="modal-buttons">
+                <button class="btn-small" id="qrCopyBtn">📋 Adresse kopieren</button>
+                <button class="btn-ok" id="qrCloseBtn">Schließen</button>
             </div>
         </div>
     </div>

@@ -2,6 +2,10 @@
 // und beendet sich mit Exit-Code 0 (alles grün) oder 1.
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
+const { runTallyWebTests } = require('./tally-web-tests');
+
+// Ohne Nutzerinteraktion dürfen Videos sonst nicht starten (die Tally-Seite spielt ein Wach-halten-Video)
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 // Mit GPU laufen die Tests in Sekunden. Ohne GPU (z.B. in CI) zeichnet Chromium per Software
 // und braucht pro Full-HD-Bild mehrere Sekunden – daher das großzügige Zeitlimit.
@@ -13,8 +17,17 @@ app.whenReady().then(() => {
         app.exit(1);
     }, TIMEOUT_MS);
 
-    ipcMain.once('render-tests-done', (event, { passed, failed }) => {
+    ipcMain.once('render-tests-done', async (event, render) => {
+        // Danach: Browser-Tests der Tally-Website
+        let web = { passed: 0, failed: 1 };
+        try {
+            web = await runTallyWebTests(line => console.log(line));
+        } catch (err) {
+            console.error('✖ Tally-Website-Tests abgebrochen:', err);
+        }
         clearTimeout(timer);
+        const passed = render.passed + web.passed;
+        const failed = render.failed + web.failed;
         console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
         app.exit(failed === 0 && passed > 0 ? 0 : 1);
     });

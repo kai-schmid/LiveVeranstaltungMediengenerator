@@ -4,8 +4,10 @@ const updateCheck = require('./src/main/update-check');
 const displays = require('./src/main/displays');
 const previewWindow = require('./src/main/preview-window');
 const { uploadStillToAtem } = require('./src/main/atem-upload');
+const { TallyService } = require('./src/main/tally/tally-service');
 
 let mainWindow = null;
+const tallyService = new TallyService();
 
 const APP_ICON = path.join(__dirname, 'src', 'icons', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
@@ -52,8 +54,8 @@ function registerIpcHandlers() {
         }
     });
 
-    ipcMain.on('update-preview-image', (event, dataUrl) => {
-        previewWindow.sendFrame(dataUrl);
+    ipcMain.on('update-preview-image', (event, png) => {
+        previewWindow.sendFrame(png);
     });
 
     ipcMain.handle('upload-to-atem', (event, params) => uploadStillToAtem(params));
@@ -64,6 +66,14 @@ function registerIpcHandlers() {
         if (!updateCheck.isAllowedExternalUrl(url)) return false;
         return shell.openExternal(url).then(() => true);
     });
+
+    // Tally-Licht über Website
+    ipcMain.handle('tally-configure', (event, config) => tallyService.configure(config || {}));
+    ipcMain.handle('tally-open-page', () => {
+        const { running, port } = tallyService.status();
+        if (!running) return false;
+        return shell.openExternal(`http://localhost:${port}/`).then(() => true);
+    });
 }
 
 app.whenReady().then(() => {
@@ -72,4 +82,14 @@ app.whenReady().then(() => {
 
     previewWindow.onClosed(() => sendToMainWindow('fullscreen-preview-closed'));
     displays.watchDisplayChanges(() => sendToMainWindow('displays-updated', displays.getDisplayList()));
+    tallyService.on('status', (status) => sendToMainWindow('tally-status', status));
+});
+
+// Webserver und ATEM-Verbindung sauber beenden, damit der Port sofort wieder frei ist
+let quitting = false;
+app.on('before-quit', (event) => {
+    if (quitting) return;
+    quitting = true;
+    event.preventDefault();
+    tallyService.stop().finally(() => app.quit());
 });

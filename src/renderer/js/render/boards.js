@@ -237,6 +237,28 @@ function drawDarkWoodGrain(ctx, rect, s, texture) {
 
 // ---------- Tafel-Oberflächen ----------
 
+// Die prozedurale Maserung besteht aus Hunderten Streifen. Sie wird einmal ungefiltert in ein
+// eigenes Canvas gezeichnet und zwischengespeichert; die Helligkeit wirkt danach in einem einzigen
+// Zeichenaufruf. (Ein Filter je Streifen kostete ohne Grafikbeschleunigung mehrere Sekunden je Bild.)
+const GRAIN_CACHE_SIZE = 4;   // Tafelfläche und Rahmen-Holz haben unterschiedliche Größen
+const grainCache = new Map();
+
+function proceduralGrain(w, h, s, texture, style) {
+    const key = [w, h, s, texture.scale, style.drawGrain.name].join('|');
+    let canvas = grainCache.get(key);
+    if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.ceil(w));
+        canvas.height = Math.max(1, Math.ceil(h));
+        style.drawGrain(canvas.getContext('2d'), { x: 0, y: 0, w, h }, s, texture);
+        if (grainCache.size >= GRAIN_CACHE_SIZE) grainCache.delete(grainCache.keys().next().value);
+    } else {
+        grainCache.delete(key);   // als zuletzt benutzt ans Ende stellen
+    }
+    grainCache.set(key, canvas);
+    return canvas;
+}
+
 // Holz: eigenes Foto oder prozedurale Maserung, jeweils mit Helligkeit & Tönung der Holz-Ebene
 function drawWoodSurface(ctx, rect, s, cfg, images, style) {
     const { x, y, w, h } = rect;
@@ -250,9 +272,10 @@ function drawWoodSurface(ctx, rect, s, cfg, images, style) {
         return;
     }
 
+    const grain = proceduralGrain(w, h, s, texture, style);
     ctx.save();
-    ctx.filter = `brightness(${texture.brightness}%)`;
-    style.drawGrain(ctx, rect, s, texture);
+    if (texture.brightness !== 100) ctx.filter = `brightness(${texture.brightness}%)`;
+    ctx.drawImage(grain, 0, 0, w, h, x, y, w, h);   // wirft – wie die Tafel – den Schlagschatten
     ctx.restore();
     applyTint(ctx, rect, texture);
 }

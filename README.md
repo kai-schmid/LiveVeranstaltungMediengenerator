@@ -27,6 +27,8 @@ Das fertige Bild lässt sich
 - **als Vollbild auf einem zweiten Monitor/TV** anzeigen oder
 - **als PNG-Datei speichern**, z. B. für Beamer-Software oder Präsentationen.
 
+Außerdem kann die App jedes Handy oder Tablet im Netzwerk zum **[Tally-Licht](#tally-licht-über-die-website)** für Kameraleute machen: Eine Website zeigt, welcher ATEM-Eingang gerade auf Sendung (rot) oder in der Vorschau (grün) ist.
+
 ### Beispiele
 
 | Helle Fichte (Standard) | Dunkle Eiche mit Ziffern-Karten |
@@ -165,6 +167,10 @@ Die Zeile **🎚️ Master** wirkt mit Helligkeit und Tönung auf **alles außer
 | **Ziel Media Player** | Media Player, dem das Bild nach dem Hochladen zugewiesen wird. |
 | **Vollbild-Vorschau aktivieren** | Öffnet ein randloses Vollbild-Fenster mit der Tafel (siehe unten). |
 | **Ziel-Monitor für Vollbild** | Bildschirm für das Vollbild-Fenster. *Automatisch* nimmt bevorzugt den zweiten Monitor. Neu angesteckte Monitore/TVs erscheinen automatisch in der Liste. |
+| **Tally-Licht-Website aktivieren** | Startet die Website mit dem Tally-Licht (siehe [Tally-Licht](#tally-licht-über-die-website)). Darunter stehen Zustand und die Adressen für Handy/Tablet. |
+| **Port** | Netzwerk-Port der Tally-Website (Standard 8090). Nur ändern, wenn der Port schon belegt ist. |
+| **Im Browser öffnen** | Öffnet die Tally-Website auf diesem Computer. |
+| **Adressen (anklickbar)** | Ein Klick auf eine Adresse zeigt sie als QR-Code zum Scannen mit Handy/Tablet. |
 | **Exportieren / Importieren** | Sicherung aller Einstellungen (siehe [Export & Import](#export--import)). |
 | **Nach Updates suchen** | Prüft, ob es eine neuere Version gibt (siehe [Updates](#updates)). |
 
@@ -196,6 +202,48 @@ Mit **🖥️ Vollbild-Fenster ein/aus** (über der Vorschau) oder dem Haken *Vo
 
 ---
 
+## Tally-Licht über die Website
+
+Kameraleute müssen wissen, ob ihre Kamera gerade **auf Sendung** ist. Die Liedertafel liest dafür das Tally-Signal des ATEM-Mischers mit und stellt es als Website im lokalen Netzwerk bereit. Jedes Handy, Tablet oder jeder Laptop mit Browser wird so zum Tally-Licht – ohne zusätzliche Hardware oder App.
+
+| Übersicht (Handy) | Vollbild eines Eingangs |
+|:---:|:---:|
+| <img src="docs/screenshots/tally-uebersicht.png" alt="Tally-Übersicht aller Eingänge" width="260"> | <img src="docs/screenshots/tally-vollbild.png" alt="Tally-Vollbild: Eingang auf Sendung" width="480"> |
+
+### Einrichten
+
+1. Unter **⚙️ Erweitert** die **ATEM IP-Adresse** eintragen (dieselbe wie für den Upload).
+2. Haken bei **🔴 Tally-Licht-Website aktivieren** setzen.
+3. Auf eine der angezeigten Adressen (z. B. `http://192.168.1.50:8090/`) **klicken** – es erscheint ein **QR-Code**. Mit der Kamera-App des Handys/Tablets scannen, fertig. Alternativ die Adresse abtippen oder mit **📋 Adresse kopieren** weitergeben. Das Gerät muss im **selben Netzwerk/WLAN** sein wie der Computer.
+
+<p align="center"><img src="docs/screenshots/tally-qr.png" alt="QR-Code zum Öffnen der Tally-Website" width="300"></p>
+
+Die Statuszeile zeigt, ob der ATEM verbunden ist, wie viele Eingänge erkannt wurden und wie viele Geräte gerade zuschauen. Werden mehrere Adressen angezeigt (z. B. LAN und WLAN), ist die richtige die aus dem Netz, in dem auch Handy/Tablet hängen – meist die mit `192.168.…`.
+
+> **Windows-Firewall:** Beim ersten Einschalten fragt Windows evtl., ob die Liedertafel im Netzwerk erreichbar sein darf. Für **private Netzwerke** zulassen, sonst können andere Geräte die Seite nicht öffnen.
+
+### Bedienung der Website
+
+- Die **Übersicht** zeigt alle Eingänge des Mischers mit ihren Namen aus dem ATEM: **rot = Programm** (auf Sendung), **grün = Vorschau**, grau = frei. Änderungen erscheinen ohne Verzögerung, ein Neuladen ist nicht nötig.
+- **Eingang antippen** → der Eingang füllt den ganzen Bildschirm in seiner Tally-Farbe, mit großem Namen. Ideal, um das Handy an die Kamera zu klemmen.
+- **‹ Übersicht** (erscheint nach Antippen des Bildschirms oben links) oder **Esc** führt zurück.
+- Die Adresse merkt sich den Eingang (z. B. `…/#/eingang/3`). Als Lesezeichen oder auf dem Startbildschirm gespeichert, öffnet das Gerät direkt diesen Eingang – einmal antippen, dann geht es ins Vollbild.
+- **Tipp:** Über *Zum Startbildschirm hinzufügen* läuft die Seite wie eine App ohne Browserleisten.
+
+### Bildschirm bleibt an
+
+Solange ein Eingang im Vollbild angezeigt wird, verhindert die Seite, dass der Bildschirm des Geräts ausgeht oder sperrt. Dafür nutzt sie die *Wake-Lock*-Funktion des Browsers, und wo diese im lokalen Netz nicht verfügbar ist, ein unsichtbares, stummes Mini-Video in Endlosschleife – während ein Video läuft, schalten Handys und Tablets den Bildschirm nicht ab. Zurück in der Übersicht darf der Bildschirm wieder ausgehen.
+
+> Das Gerät sollte dabei am Ladekabel hängen. Energiesparmodi mancher Hersteller können das Wachhalten trotzdem unterbinden – dann in den Geräte-Einstellungen die automatische Bildschirmsperre verlängern.
+
+### Sicherheit im Betrieb
+
+- Ist der **ATEM nicht verbunden** oder die **Liedertafel beendet**, zeigt die Seite statt Rot/Grün ein graues Streifenmuster mit Hinweis. So bleibt nie ein veraltetes „Auf Sendung“ stehen.
+- Die Website kann am Mischer **nichts verändern** – sie zeigt nur an.
+- Sie ist nur im lokalen Netzwerk erreichbar und läuft nur, solange die Liedertafel geöffnet und der Haken gesetzt ist.
+
+---
+
 ## Export & Import
 
 Unter **⚙️ Erweitert → Einstellungen, Lieder & Bilder als JSON** lässt sich der komplette Stand sichern und wiederherstellen.
@@ -208,6 +256,7 @@ Unter **⚙️ Erweitert → Einstellungen, Lieder & Bilder als JSON** lässt si
 |---|---|
 | Alle Design-Einstellungen (Stil, Farben, Regler, Größe, Position, Schrift …) | ✔ |
 | ATEM-Einstellungen (IP, Auflösung, Slot, Media Player) | ✔ |
+| Tally-Licht-Website an/aus und Port | ✔ |
 | Liederliste mit Nummern, Farben und Strophen | ✔ |
 | Hintergrundbild und Holz-Textur (direkt in der Datei eingebettet) | ✔ |
 | Vollbild-Fenster an/aus und gewählter Monitor | ✘ – gehört zum jeweiligen Rechner |
@@ -249,7 +298,7 @@ Unter **⚙️ Erweitert** steht die installierte Version, und **🔄 Nach Updat
 
 ## Wo werden die Daten gespeichert?
 
-Einstellungen, Liederliste und Bilder liegen lokal im Benutzerprofil des Computers. Es werden keine Daten an fremde Server geschickt – die einzige Verbindung ins Internet ist die Abfrage nach Updates bei GitHub. Zur Sicherung empfiehlt sich gelegentlich ein [Export](#exportieren).
+Einstellungen, Liederliste und Bilder liegen lokal im Benutzerprofil des Computers. Es werden keine Daten an fremde Server geschickt – die einzige Verbindung ins Internet ist die Abfrage nach Updates bei GitHub. Die Tally-Website ist nur im lokalen Netzwerk erreichbar und nur, wenn sie eingeschaltet ist. Zur Sicherung empfiehlt sich gelegentlich ein [Export](#exportieren).
 
 ---
 
@@ -274,8 +323,8 @@ npm run test:render  # Render-Tests: zeichnen die Tafel in Electron und prüfen 
 npm run test:all     # beides nacheinander
 ```
 
-- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten.
-- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen.
+- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes).
+- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video und Verhalten bei Verbindungsabbruch.
 
 GitHub Actions führt beide bei jedem Push aus (`.github/workflows/test.yml`).
 
@@ -293,6 +342,8 @@ Tags mit Bindestrich (z. B. `v1.0.0-beta.1`) werden als Pre-Release veröffentli
 ```
 main.js                      Hauptprozess: Fenster, IPC
 src/main/                    ATEM-Upload, Monitore, Vollbild-Fenster, Update-Prüfung
+src/main/tally/              Tally: ATEM-Verbindung (nur lesend), Webserver mit Live-Updates
+src/tally-web/               Tally-Website (läuft im Browser von Handy/Tablet)
 src/renderer/index.html      Oberfläche
 src/renderer/js/             Einstellungen, Liederliste, Bilder, Export/Import, Updates
 src/renderer/js/render/      Zeichnen der Tafel (Hintergrund, Holz, Rahmen, Schrift)

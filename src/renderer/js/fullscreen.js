@@ -37,10 +37,39 @@ function toggle() {
     apply();
 }
 
+// Das PNG eines Full-HD-Bildes zu erzeugen dauert deutlich länger als das Zeichnen selbst.
+// Daher wird asynchron kodiert und höchstens ein Bild gleichzeitig verarbeitet; Änderungen, die
+// währenddessen kommen (z.B. beim Ziehen eines Reglers), werden zu einem Folgebild zusammengefasst.
+let encoding = false;
+let pendingCanvas = null;
+
+function sendPreview(canvas) {
+    encoding = true;
+    canvas.toBlob(async (blob) => {
+        try {
+            if (blob && isEnabled()) {
+                ipcRenderer.send('update-preview-image', new Uint8Array(await blob.arrayBuffer()));
+            }
+        } catch (e) {
+            console.warn('Vorschau-Bild konnte nicht übertragen werden:', e);
+        } finally {
+            encoding = false;
+            if (pendingCanvas) {
+                const next = pendingCanvas;
+                pendingCanvas = null;
+                pushFrame(next);
+            }
+        }
+    }, 'image/png');
+}
+
 // Wird nach jedem Zeichnen aufgerufen
 function pushFrame(canvas) {
-    if (isEnabled()) {
-        ipcRenderer.send('update-preview-image', canvas.toDataURL('image/png'));
+    if (!isEnabled()) return;
+    if (encoding) {
+        pendingCanvas = canvas;
+    } else {
+        sendPreview(canvas);
     }
 }
 
