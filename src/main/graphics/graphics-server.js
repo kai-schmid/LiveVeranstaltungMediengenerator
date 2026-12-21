@@ -20,6 +20,7 @@ const STATIC_FILES = {
     '/graphics.css': { file: 'graphics.css', type: 'text/css; charset=utf-8' },
     '/graphics-renderer.js': { file: 'graphics-renderer.js', type: 'text/javascript; charset=utf-8' },
     '/timer-logic.js': { file: 'timer-logic.js', type: 'text/javascript; charset=utf-8' },
+    '/festive.js': { file: 'festive.js', type: 'text/javascript; charset=utf-8' },
     '/output-client.js': { file: 'output-client.js', type: 'text/javascript; charset=utf-8' }
 };
 

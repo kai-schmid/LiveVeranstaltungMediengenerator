@@ -4,6 +4,8 @@ const data = require('./data');
 const { h, moveButtons, deleteButton, liveButton, bindField, createCueList } = require('./ui');
 const { songKey } = require('./program');
 const { readGraphicsConfig } = require('../config');
+const { fillIconSelect } = require('./icons');
+const assets = require('./assets');
 
 let render = () => {};
 // Seit wann die aktuelle Bauchbinde steht – die Ausblende-Zeit wird laufend aus den
@@ -68,8 +70,9 @@ function buildRow(id, find) {
         moveButtons(delta => { if (data.moveItem(list(), id, delta)) data.changed(); }),
         h('div', { class: 'cue-fields' },
             bindField(h('input', { type: 'text', placeholder: 'Zeile 1 (z.B. Name)' }), find, 'line1', data.changed),
-            bindField(h('input', { type: 'text', placeholder: 'Zeile 2 (z.B. Funktion)' }), find, 'line2', data.changed)
+            bindField(h('input', { type: 'text', placeholder: 'Zeile 2 (z.B. Funktion) – *Teil* wird hervorgehoben' }), find, 'line2', data.changed)
         ),
+        iconPicker(find),
         liveButton(false, () => toggle(id)),
         deleteButton(() => {
             if (isLive(id)) data.live.lowerThird = null;
@@ -77,6 +80,19 @@ function buildRow(id, find) {
             data.changed();
         })
     );
+}
+
+/** Symbol je Bauchbinde (Sechseck im festlichen Stil, sonst Logo-Platz) */
+function iconPicker(find) {
+    const select = h('select', { class: 'lt-icon', title: 'Symbol' });
+    fillIconSelect(select, (find() || {}).icon || '');
+    select.addEventListener('change', () => {
+        const item = find();
+        if (!item) return;
+        item.icon = select.value;
+        data.changed();
+    });
+    return select;
 }
 
 function init() {
@@ -94,6 +110,14 @@ function init() {
         if (inputs[0]) inputs[0].focus();
     });
     document.getElementById('ltHideBtn').addEventListener('click', hide);
+    // Neue Bilder in der Bibliothek: Symbol-Auswahl der Zeilen auffrischen
+    assets.onChange(() => {
+        document.querySelectorAll('#ltList .cue-row').forEach(row => {
+            const item = data.get().lowerThirds.find(i => i.id === row.dataset.id);
+            const select = row.querySelector('.lt-icon');
+            if (item && select) fillIconSelect(select, item.icon || '');
+        });
+    });
     data.onChange(() => {
         // Von außen ausgeblendet (z. B. „Einblendungen aus“)? Dann keine Restzeit mehr anzeigen
         if (!data.live.lowerThird) shownAt = 0;

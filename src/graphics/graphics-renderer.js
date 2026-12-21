@@ -11,10 +11,11 @@
 // der Renderer findet selbst heraus, was ein-, aus- oder nur umgeblendet werden muss.
 (function (root, factory) {
     const timer = root.LTTimer || (typeof require === 'function' ? require('./timer-logic') : null);
-    const api = factory(timer);
+    const festive = root.LTFestive || (typeof require === 'function' ? require('./festive') : null);
+    const api = factory(timer, festive);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (typeof window !== 'undefined') window.LTGraphics = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Timer) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Timer, Festive) {
     const STAGE_W = 1920;
     const STAGE_H = 1080;
     const LAYERS = ['bg', 'bgimage', 'tafel', 'image', 'lowerthird', 'message', 'timer', 'ticker', 'logo'];
@@ -110,13 +111,24 @@
                     layer.appendChild(node);
                     update(node);
                     animateIn(node);
+                    if (node._fxIn) node._fxIn();
                     current = { key, node };
                     return node;
                 },
                 hide() {
                     if (!current) return;
-                    animateOut(current.node);
+                    const node = current.node;
                     current = null;
+                    if (node._fxOut) {
+                        // Festlicher Stil: eigene Animation, danach Partikel beenden und entfernen
+                        const ms = node._fxOut();
+                        setTimeout(() => {
+                            if (Festive) Festive.destroySurfaces(node);
+                            node.remove();
+                        }, ms + 60);
+                        return;
+                    }
+                    animateOut(node);
                 },
                 get node() {
                     return current ? current.node : null;
@@ -215,6 +227,50 @@
             }
         }
 
+        // ---------- Festlicher Stil ----------
+
+        const isFestive = key => !!Festive && design(key).style === 'festive';
+
+        function festiveLook() {
+            return (state && state.theme && state.theme.festive) || {};
+        }
+
+        function festiveTexture() {
+            const look = festiveLook();
+            if (look.texture) return assetUrl(look.texture);
+            return Festive.makeTexture({ dark: look.dark || '#01052b', dark2: look.dark2 || '#1b2a5c' });
+        }
+
+        /** Symbol fürs Sechseck: { builtin } aus der App oder { file } aus der Bibliothek */
+        function iconSource(icon) {
+            if (!icon) return null;
+            if (icon.builtin) return Festive.iconUrl(icon.builtin) || null;
+            if (icon.file) return assetUrl(icon.file);
+            return null;
+        }
+
+        function festiveInstant(key) {
+            const d = design(key);
+            const theme = (state && state.theme) || {};
+            return (d.anim || theme.animType) === 'none';
+        }
+
+        /** Sechseck-Gruppe mit eigener Ein-/Ausblend-Animation an einen Knoten hängen */
+        function attachGroup(node, key, seed) {
+            const group = Festive.buildGroup(seed);
+            node.appendChild(group);
+            node._fxIn = () => Festive.animateIn(group, { instant: festiveInstant(key) });
+            node._fxOut = () => Festive.animateOut(group, { instant: festiveInstant(key) });
+            return group;
+        }
+
+        function updateGroupIcon(group, icon) {
+            const src = iconSource(icon);
+            const img = group.querySelector('.fx-icon');
+            img.classList.toggle('fx-icon-builtin', !!(icon && icon.builtin));
+            return src;
+        }
+
         /** Klassen neu setzen, dabei den Animationszustand (gfx-in) behalten */
         function setClasses(node, classes) {
             node.className = `${classes} gfx-anim${node.classList.contains('gfx-in') ? ' gfx-in' : ''}`;
@@ -293,8 +349,13 @@
                 slots.lowerthird.hide();
                 return;
             }
-            slots.lowerthird.show(String(lt.id), () => {
+            const festive = isFestive('lowerThird');
+            slots.lowerthird.show(`${lt.id}|${festive ? 'fx' : 'std'}`, () => {
                 const node = el('div', 'gfx-lt');
+                if (festive) {
+                    attachGroup(node, 'lowerThird', 1);
+                    return node;
+                }
                 const box = el('div', 'gfx-lt-box');
                 const logo = el('img', 'gfx-lt-logo');
                 logo.alt = '';
@@ -307,12 +368,33 @@
                 const d = styleNode(node, 'lowerThird');
                 setClasses(node, `gfx-lt gfx-lt--${d.style || 'bar'} gfx-pos-${lt.position || 'left'}`);
                 node.style.setProperty('--gfx-lt-bottom', `${num(lt.bottom, 12)}%`);
-                node.querySelector('.gfx-lt-line1').textContent = lt.line1 || '';
+                if (festive) {
+                    const group = node.querySelector('.fx-group');
+                    // Symbol: das des Eintrags, sonst das Logo aus dem Design
+                    const icon = lt.icon || (d.logo ? { file: d.logo } : null);
+                    Festive.updateGroup(group, {
+                        line1: lt.line1, line2: lt.line2, iconSrc: updateGroupIcon(group, icon),
+                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: true
+                    });
+                    return;
+                }
+                const line1 = node.querySelector('.gfx-lt-line1');
                 const line2 = node.querySelector('.gfx-lt-line2');
-                line2.textContent = lt.line2 || '';
+                setText(line1, lt.line1);
+                setText(line2, lt.line2);
                 line2.hidden = !lt.line2;
-                setLogo(node.querySelector('.gfx-lt-logo'), d.logo);
+                const logoFile = (lt.icon && lt.icon.file) || d.logo;
+                setLogo(node.querySelector('.gfx-lt-logo'), logoFile);
             });
+        }
+
+        /** Text mit *Hervorhebungen* setzen */
+        function setText(node, text) {
+            const value = text || '';
+            if (node.dataset.text === value) return;
+            node.dataset.text = value;
+            if (Festive) Festive.fillParts(node, value);
+            else node.textContent = value;
         }
 
         // ---------- Nachricht ----------
@@ -322,13 +404,17 @@
                 slots.message.hide();
                 return;
             }
-            slots.message.show(String(msg.id), () => {
+            const festive = isFestive('message');
+            slots.message.show(`${msg.id}|${festive ? 'fx' : 'std'}`, () => {
                 const node = el('div', 'gfx-msg');
                 const box = el('div', 'gfx-msg-box');
                 const logo = el('img', 'gfx-msg-logo');
                 logo.alt = '';
-                box.append(logo, el('div', 'gfx-msg-title'), el('div', 'gfx-msg-text'));
+                const text = el('div', 'gfx-msg-text');
+                if (festive) text.append(Festive.darkSurface('', 5), el('div', 'fx-msg-body'));
+                box.append(logo, el('div', 'gfx-msg-title'), text);
                 node.appendChild(box);
+                if (festive) node._fxOut = () => { animateOut(node); return animMs(); };
                 return node;
             }, (node) => {
                 const d = styleNode(node, 'message');
@@ -337,9 +423,15 @@
                 node.style.setProperty('--gfx-msg-size', String(num(msg.size, 100) / 100));
                 node.style.setProperty('--gfx-msg-width', `${num(msg.width, 70)}%`);
                 const title = node.querySelector('.gfx-msg-title');
-                title.textContent = msg.title || '';
+                setText(title, msg.title);
                 title.hidden = !msg.title;
-                node.querySelector('.gfx-msg-text').textContent = msg.text || '';
+                if (festive) {
+                    Festive.applyLook(node, festiveLook(), festiveTexture());
+                    setText(node.querySelector('.fx-msg-body'), msg.text);
+                    Festive.updateSurface(node.querySelector('.gfx-msg-text > .fx-dark'), festiveLook());
+                } else {
+                    setText(node.querySelector('.gfx-msg-text'), msg.text);
+                }
             });
         }
 
@@ -410,7 +502,9 @@
             const t = state.timer;
             const value = Timer.formatTimer(t, Date.now() + clockOffset);
             const showEnd = value.finished && t.endText && t.mode !== 'countup' && t.mode !== 'clock';
-            node.querySelector('.gfx-timer-value').textContent = showEnd ? t.endText : value.text;
+            const target = node.querySelector('.fx-line2') || node.querySelector('.gfx-timer-value');
+            const shown = showEnd ? t.endText : value.text;
+            if (target.textContent !== shown) target.textContent = shown;
             node.classList.toggle('gfx-timer--warn', value.warn);
             node.classList.toggle('gfx-timer--done', value.finished && t.mode !== 'countup' && t.mode !== 'clock');
             node.classList.toggle('gfx-timer--endtext', !!showEnd);
@@ -423,11 +517,13 @@
                 timerInterval = null;
                 return;
             }
-            slots.timer.show('timer', () => {
+            const festive = isFestive('timer');
+            slots.timer.show(`timer|${festive ? 'fx' : 'std'}`, () => {
                 const node = el('div', 'gfx-timer');
                 const box = el('div', 'gfx-timer-box');
                 box.append(el('div', 'gfx-timer-label'), el('div', 'gfx-timer-value'));
                 node.appendChild(box);
+                if (festive) attachGroup(node, 'timer', 3);
                 return node;
             }, (node) => {
                 const d = styleNode(node, 'timer');
@@ -436,6 +532,15 @@
                 const label = node.querySelector('.gfx-timer-label');
                 label.textContent = t.label || '';
                 label.hidden = !t.label;
+                if (festive) {
+                    const group = node.querySelector('.fx-group');
+                    const icon = d.logo ? { file: d.logo } : { builtin: 'clock' };
+                    const l2 = group.querySelector('.fx-line2');
+                    Festive.updateGroup(group, {
+                        line1: t.label, line2: l2.textContent || ' ', iconSrc: updateGroupIcon(group, icon),
+                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: false
+                    });
+                }
             });
             updateTimerText();
             if (!timerInterval) timerInterval = setInterval(updateTimerText, TIMER_TICK_MS);
@@ -469,8 +574,10 @@
                 tickerSignature = '';
                 return;
             }
-            const node = slots.ticker.show('ticker', () => {
+            const festive = isFestive('ticker');
+            const node = slots.ticker.show(`ticker|${festive ? 'fx' : 'std'}`, () => {
                 const n = el('div', 'gfx-ticker');
+                if (festive) n.appendChild(Festive.darkSurface('fx-ticker-bg', 7));
                 const label = el('div', 'gfx-ticker-label');
                 const logo = el('img', 'gfx-ticker-logo');
                 logo.alt = '';
@@ -487,10 +594,14 @@
                 labelText.hidden = !tk.label;
                 setLogo(label.querySelector('.gfx-ticker-logo'), d.logo);
                 label.hidden = !tk.label && !d.logo;
+                if (festive) {
+                    Festive.applyLook(n, festiveLook(), festiveTexture());
+                    Festive.updateSurface(n.querySelector('.fx-ticker-bg'), festiveLook());
+                }
             });
 
             // Stil und Schrift ändern die Breite -> dann ebenfalls neu aufbauen und vermessen
-            const signature = JSON.stringify([tk.items, tk.mode, tk.separator, tk.speed, tk.flipSeconds, design('ticker')]);
+            const signature = (festive ? 'fx|' : '') + JSON.stringify([tk.items, tk.mode, tk.separator, tk.speed, tk.flipSeconds, design('ticker'), festive && festiveLook()]);
             if (signature === tickerSignature) return;
             tickerSignature = signature;
             const track = node.querySelector('.gfx-ticker-track');
@@ -563,6 +674,7 @@
 
         function destroy() {
             clearInterval(timerInterval);
+            if (Festive) Festive.destroySurfaces(root);
             stopFlip();
             if (resizeObserver) resizeObserver.disconnect();
             root.replaceChildren();

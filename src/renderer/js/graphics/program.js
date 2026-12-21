@@ -10,6 +10,8 @@
 //   logos: [], fonts: [{ family, file }]
 // }
 
+const { ICONS } = require('../../../graphics/festive');
+
 const SEPARATORS = {
     dot: '   •   ',
     plus: '   +++   ',
@@ -53,15 +55,35 @@ function songKey(song) {
     return `song:${song.nr}|${song.str}|${song.title || ''}`;
 }
 
-function buildLowerThird(cfg, data, live) {
+/**
+ * Symbol-Auswahl -> { builtin } | { file } | { none: true } | null (= Standard: Logo aus dem Design)
+ * Werte: '' | 'none' | Schlüssel eines eingebauten Symbols | 'asset:<id>'
+ */
+function resolveIcon(value, fileOf) {
+    const v = String(value || '');
+    if (!v) return null;
+    if (v === 'none') return { none: true };
+    if (v.startsWith('asset:')) {
+        const file = fileOf(v.slice(6));
+        return file ? { file } : null;
+    }
+    return ICONS[v] ? { builtin: v } : null;
+}
+
+function buildLowerThird(cfg, data, live, fileOf) {
     const entry = live.lowerThird;
     if (!entry) return null;
     let lines = null;
+    let icon = null;
     if (entry.song) {
         lines = songLowerThird(entry.song, cfg.lowerThird);
+        icon = resolveIcon(cfg.lowerThird.songIcon, fileOf);
     } else {
         const item = data.lowerThirds.find(i => i.id === entry.id);
-        if (item) lines = { line1: item.line1, line2: item.line2 };
+        if (item) {
+            lines = { line1: item.line1, line2: item.line2 };
+            icon = resolveIcon(item.icon, fileOf);
+        }
     }
     if (!lines || (!lines.line1 && !lines.line2)) return null;
     return {
@@ -69,7 +91,8 @@ function buildLowerThird(cfg, data, live) {
         line1: lines.line1,
         line2: lines.line2,
         position: cfg.lowerThird.position,
-        bottom: cfg.lowerThird.bottom
+        bottom: cfg.lowerThird.bottom,
+        icon
     };
 }
 
@@ -108,6 +131,10 @@ function buildProgramState({ cfg, data, live, assets }) {
         overlays[key] = { ...rest, logo: logoId ? fileOf(logoId) : null };
     });
     const theme = { ...cfg.theme, overlays };
+    if (cfg.theme.festive) {
+        const { textureId, ...festive } = cfg.theme.festive;
+        theme.festive = { ...festive, texture: textureId ? fileOf(textureId) : null };
+    }
 
     const message = live.message && data.messages.find(m => m.id === live.message);
     const imageFile = live.image ? fileOf(live.image) : null;
@@ -121,7 +148,7 @@ function buildProgramState({ cfg, data, live, assets }) {
             imageFit: cfg.background.imageFit
         },
         tafelOverlays: { ...cfg.tafelOverlays },
-        lowerThird: buildLowerThird(cfg, data, live),
+        lowerThird: buildLowerThird(cfg, data, live, fileOf),
         ticker: buildTicker(cfg, data, live),
         timer: live.timer ? { ...cfg.timer, ...data.timerRuntime } : null,
         message: message ? { id: message.id, title: message.title, text: message.text, ...cfg.message } : null,
@@ -159,4 +186,4 @@ function onTafelSummary(state) {
     };
 }
 
-module.exports = { buildProgramState, fillTemplate, songLowerThird, songKey, liveSummary, onTafelSummary, SEPARATORS };
+module.exports = { buildProgramState, fillTemplate, songLowerThird, songKey, liveSummary, onTafelSummary, resolveIcon, SEPARATORS };

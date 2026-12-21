@@ -24,7 +24,14 @@ function overlayIds({ prefix, logo, text }) {
     return names.map(n => `th${prefix}${n}`);
 }
 
-const THEME_IDS = [...BASE_IDS, ...Object.values(OVERLAY_DESIGN).flatMap(overlayIds)];
+// Festlicher Stil (Sechseck) – gehört ebenfalls zum Design, damit Jahreszeit-Vorlagen alles mitbringen
+const FESTIVE_IDS = [
+    'thFxDark', 'thFxDark2', 'thFxTexture', 'thFxLight', 'thFxLightOpacity', 'thFxText1', 'thFxText2', 'thFxHighlight',
+    'thFxFont1', 'thFxFont2', 'thFxParticles', 'thFxParticleColor', 'thFxUpper', 'thFxGlow'
+];
+
+// Auch die Höhe der Bauchbinde gehört zum Design (der festliche Stil sitzt tiefer)
+const THEME_IDS = [...BASE_IDS, 'ltBottom', ...FESTIVE_IDS, ...Object.values(OVERLAY_DESIGN).flatMap(overlayIds)];
 
 /** Stile je Einblendungsart für eine Vorlage; eigene Farben je Art werden zurückgesetzt */
 function overlayStyles(lt, tk, tm, ms, img) {
@@ -36,22 +43,57 @@ function overlayStyles(lt, tk, tm, ms, img) {
     return values;
 }
 
+/**
+ * Jahreszeit-Vorlage im festlichen Stil. Maße und Weihnachts-Farben sind am Original
+ * (After-Effects-Bauchbinden der Christvesper) gemessen; die anderen Jahreszeiten variieren Farben und Effekt.
+ */
+function season(id, name, fx) {
+    return {
+        id: `builtin:${id}`,
+        name,
+        values: {
+            thFont: fx.font2 || 'Calibri', thFont2: fx.font2 || 'Calibri', thFontWeight: '700',
+            thAccent: fx.highlight, thBox: fx.dark, thBoxOpacity: '92', thText: fx.text2 || '#ffffff', thText2: fx.text2 || '#ffffff',
+            thRadius: '0', thScale: '100', thMargin: '2.4', thShadow: 'true', thAnimType: 'slide', thAnimMs: '500',
+            ltBottom: '4',
+            thFxDark: fx.dark, thFxDark2: fx.dark2, thFxTexture: '', thFxLight: fx.light, thFxLightOpacity: String(fx.lightOpacity || 70),
+            thFxText1: fx.text1, thFxText2: fx.text2 || '#ffffff', thFxHighlight: fx.highlight,
+            thFxFont1: fx.font1 || 'Calibri', thFxFont2: fx.font2 || 'Calibri',
+            thFxParticles: fx.particles, thFxParticleColor: fx.particleColor, thFxUpper: 'true', thFxGlow: 'true',
+            ...overlayStyles('festive', 'festive', 'festive', 'festive', 'shadow')
+        }
+    };
+}
+
+// Klassische Vorlagen setzen Größe, Rand und Höhe der Bauchbinde wieder auf Standard
+const CLASSIC = { thScale: '100', thMargin: '5', ltBottom: '12' };
+
+const SEASON_THEMES = [
+    season('christmas', '🎄 Weihnachten (Sternenhimmel)', { dark: '#00032a', dark2: '#14214a', light: '#f5f6f8', text1: '#02042d', highlight: '#eba465', particles: 'stars', particleColor: '#ffffff' }),
+    season('advent', '🕯️ Advent', { dark: '#1a0a2e', dark2: '#3d2160', light: '#f8f3ea', text1: '#2a1240', highlight: '#e9c46a', particles: 'snow', particleColor: '#ffffff' }),
+    season('easter', '🐣 Ostern', { dark: '#163a29', dark2: '#2f6b45', light: '#fffdf4', text1: '#1b3a26', highlight: '#ffd36b', particles: 'petals', particleColor: '#fff3d9', lightOpacity: 78 }),
+    season('pentecost', '🕊️ Pfingsten', { dark: '#470a12', dark2: '#8a1f22', light: '#fff6ee', text1: '#4a0b12', highlight: '#ffb35c', particles: 'sparks', particleColor: '#ffc070' }),
+    season('harvest', '🌾 Erntedank', { dark: '#361a09', dark2: '#6b3a14', light: '#fff7ea', text1: '#3a1d0b', highlight: '#f2b04a', particles: 'leaves', particleColor: '#e8913a', lightOpacity: 78 }),
+    season('summer', '☀️ Sommer', { dark: '#06324a', dark2: '#0f6a8c', light: '#f4fbff', text1: '#06324a', highlight: '#ffd166', particles: 'sparks', particleColor: '#fff3c4', lightOpacity: 75 })
+];
+
 const BUILTIN_THEMES = [
+    ...SEASON_THEMES,
     {
         id: 'builtin:blue', name: 'Standard (Blau)',
-        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '700', thAccent: '#0288d1', thBox: '#101820', thBoxOpacity: '80', thText: '#ffffff', thText2: '#d6e4ee', thRadius: '6', thShadow: 'true', thAnimType: 'slide', thAnimMs: '500', ...overlayStyles('bar', 'bar', 'box', 'bar', 'shadow') }
+        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '700', thAccent: '#0288d1', thBox: '#101820', thBoxOpacity: '80', thText: '#ffffff', thText2: '#d6e4ee', thRadius: '6', thShadow: 'true', thAnimType: 'slide', thAnimMs: '500', ...CLASSIC, ...overlayStyles('bar', 'bar', 'box', 'bar', 'shadow') }
     },
     {
         id: 'builtin:church', name: 'Kirche (Bordeaux & Gold)',
-        values: { thFont: 'Georgia', thFont2: 'Georgia', thFontWeight: '700', thAccent: '#c9a227', thBox: '#4a0e1c', thBoxOpacity: '90', thText: '#fff8e7', thText2: '#f0d98a', thRadius: '2', thShadow: 'true', thAnimType: 'fade', thAnimMs: '700', ...overlayStyles('split', 'bar', 'split', 'split', 'frame') }
+        values: { thFont: 'Georgia', thFont2: 'Georgia', thFontWeight: '700', thAccent: '#c9a227', thBox: '#4a0e1c', thBoxOpacity: '90', thText: '#fff8e7', thText2: '#f0d98a', thRadius: '2', thShadow: 'true', thAnimType: 'fade', thAnimMs: '700', ...CLASSIC, ...overlayStyles('split', 'bar', 'split', 'split', 'frame') }
     },
     {
         id: 'builtin:light', name: 'Hell & schlicht',
-        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '600', thAccent: '#2e7d32', thBox: '#ffffff', thBoxOpacity: '92', thText: '#1b1b1b', thText2: '#4a4a4a', thRadius: '12', thShadow: 'true', thAnimType: 'slide', thAnimMs: '450', ...overlayStyles('bar', 'float', 'boxonly', 'box', 'shadow') }
+        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '600', thAccent: '#2e7d32', thBox: '#ffffff', thBoxOpacity: '92', thText: '#1b1b1b', thText2: '#4a4a4a', thRadius: '12', thShadow: 'true', thAnimType: 'slide', thAnimMs: '450', ...CLASSIC, ...overlayStyles('bar', 'float', 'boxonly', 'box', 'shadow') }
     },
     {
         id: 'builtin:minimal', name: 'Minimal (nur Text)',
-        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '700', thAccent: '#ffffff', thBox: '#000000', thBoxOpacity: '0', thText: '#ffffff', thText2: '#eeeeee', thRadius: '0', thShadow: 'true', thAnimType: 'wipe', thAnimMs: '600', ...overlayStyles('line', 'plain', 'line', 'line', 'plain') }
+        values: { thFont: 'Segoe UI', thFont2: 'Segoe UI', thFontWeight: '700', thAccent: '#ffffff', thBox: '#000000', thBoxOpacity: '0', thText: '#ffffff', thText2: '#eeeeee', thRadius: '0', thShadow: 'true', thAnimType: 'wipe', thAnimMs: '600', ...CLASSIC, ...overlayStyles('line', 'plain', 'line', 'line', 'plain') }
     }
 ];
 
@@ -94,8 +136,12 @@ function fillPresetSelect(selectedId) {
     const keep = selectedId || select.value;
     select.replaceChildren();
     const builtin = document.createElement('optgroup');
+    const seasons = document.createElement('optgroup');
+    seasons.label = 'Jahreszeiten (festlicher Stil)';
+    SEASON_THEMES.forEach(t => seasons.appendChild(new Option(t.name, t.id)));
+    select.appendChild(seasons);
     builtin.label = 'Eingebaut';
-    BUILTIN_THEMES.forEach(t => builtin.appendChild(new Option(t.name, t.id)));
+    BUILTIN_THEMES.filter(t => !SEASON_THEMES.includes(t)).forEach(t => builtin.appendChild(new Option(t.name, t.id)));
     select.appendChild(builtin);
     if (data.get().themes.length) {
         const own = document.createElement('optgroup');
@@ -242,4 +288,4 @@ function init() {
     fillFontList();
 }
 
-module.exports = { init, THEME_IDS, BUILTIN_THEMES };
+module.exports = { init, THEME_IDS, BUILTIN_THEMES, SEASON_THEMES };

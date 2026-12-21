@@ -194,6 +194,29 @@ async function runGraphicsWebTests(log) {
             hub.setState(baseState());
             await waitFor(win, `!document.querySelector('.gfx-ticker') && !document.querySelector('.gfx-msg') && !document.querySelector('.gfx-image')`);
         }],
+        ['Festlicher Stil: Sechseck, Schreibmaschine, Hervorhebung, Symbol und Ausblenden', async () => {
+            const festive = { dark: '#00032a', dark2: '#14214a', light: '#f5f6f8', lightOpacity: 0.7, text1: '#02042d', text2: '#ffffff', highlight: '#eba465', particles: 'stars', particleColor: '#ffffff', uppercase: true, glow: true };
+            const theme = { ...baseState().theme, animType: 'slide', overlays: { lowerThird: { style: 'festive', anim: '', logo: null, custom: null }, timer: { style: 'festive', anim: '', logo: null, custom: null } }, festive };
+            const lt = { id: 'fx', line1: 'Sing-Team', line2: 'O du fröhliche - *EG 44*', position: 'left', bottom: 4, icon: { builtin: 'note' } };
+            hub.setState(baseState({ theme, lowerThird: lt }));
+            await waitFor(win, `document.querySelector('.gfx-lt--festive .fx-hex')`);
+            const q = (expr) => js(win, `(() => { const n = document.querySelector('.gfx-lt--festive'); return ${expr}; })()`);
+            assert.equal(await q(`n.querySelectorAll('.fx-line2 .fx-ch').length`), 'O du fröhliche - EG 44'.length, 'ein Zeichen je Buchstabe');
+            assert.equal(await q(`[...n.querySelectorAll('.fx-line2 .fx-hl')].map(c => c.textContent).join('')`), 'EG 44');
+            assert.equal(await q(`n.querySelector('.fx-line1').textContent`), 'Sing-Team');
+            assert.match(await q(`n.querySelector('.fx-icon').src`), /^data:image\/svg\+xml/);
+            assert.equal(await q(`getComputedStyle(n.querySelector('.fx-line2')).textTransform`), 'uppercase');
+            // Zeile 2 ist nach dem Einblenden (~1,5 s) vollständig sichtbar
+            await waitFor(win, `[...document.querySelectorAll('.gfx-lt--festive .fx-ch')].every(c => getComputedStyle(c).opacity === '1')`, 4000);
+            // Timer im festlichen Stil: Zeit steht in Zeile 2, Uhr-Symbol im Sechseck
+            hub.setState(baseState({ theme, lowerThird: lt, timer: { mode: 'countdown', durationMs: 90000, running: false, startedAt: 0, accumulatedMs: 0, label: 'Beginn', endText: '', warnSeconds: 0, position: 'tr', size: 100 } }));
+            await waitFor(win, `document.querySelector('.gfx-timer-style-festive .fx-line2')?.textContent === '1:30'`);
+            // Ausblenden: eigene Animation, danach ist alles entfernt
+            hub.setState(baseState({ theme }));
+            await wait(300);
+            assert.equal(await js(win, `!!document.querySelector('.gfx-lt--festive')`), true, 'bleibt während der Ausblend-Animation stehen');
+            await waitFor(win, `!document.querySelector('.gfx-lt--festive') && !document.querySelector('.gfx-timer')`, 3000);
+        }],
         ['Key-Ausgabe: Grafik weiß auf schwarz, Hintergrundfarbe entfällt', async () => {
             hub.setState(baseState({
                 background: { mode: 'green', color: '#000000', image: null, imageFit: 'cover' },

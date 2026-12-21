@@ -120,7 +120,24 @@ function readGraphicsConfig() {
             animMs: number('thAnimMs'),
             animType: value('thAnimType'),
             shadow: checked('thShadow'),
-            overlays
+            overlays,
+            // Festlicher Stil (Sechseck mit Sternenhimmel) – je Jahreszeit über Vorlagen einstellbar
+            festive: {
+                dark: value('thFxDark'),
+                dark2: value('thFxDark2'),
+                textureId: value('thFxTexture'),
+                light: value('thFxLight'),
+                lightOpacity: percent('thFxLightOpacity'),
+                text1: value('thFxText1'),
+                text2: value('thFxText2'),
+                highlight: value('thFxHighlight'),
+                font1: value('thFxFont1').trim(),
+                font2: value('thFxFont2').trim(),
+                particles: value('thFxParticles'),
+                particleColor: value('thFxParticleColor'),
+                uppercase: checked('thFxUpper'),
+                glow: checked('thFxGlow')
+            }
         },
         background: {
             mode: value('bgKeyMode'),
@@ -144,7 +161,8 @@ function readGraphicsConfig() {
             autoHide: checked('ltAutoHideOn') ? Math.max(1, int('ltAutoHide', 8)) : 0,
             autoHideSongs: checked('ltAutoHideSongs'),
             songLine1: value('ltSongLine1'),
-            songLine2: value('ltSongLine2')
+            songLine2: value('ltSongLine2'),
+            songIcon: value('ltSongIcon')
         },
         ticker: {
             label: value('tkLabel').trim(),

@@ -357,3 +357,211 @@
     from { opacity: 0; transform: translateY(40%); }
     to { opacity: 1; transform: none; }
 }
+
+/* =====================================================================
+   Festlicher Stil (Sechseck) – nach den After-Effects-Bauchbinden.
+   Maße in px bei 1920x1080 (gemessen am Original), skaliert mit --gfx-scale.
+   ===================================================================== */
+.fx-group {
+    --s: var(--gfx-scale);
+    position: relative;
+    display: inline-block;
+    vertical-align: top;
+    min-height: calc(169px * var(--s));
+    min-width: calc(192px * var(--s));
+    padding-left: calc(96px * var(--s));
+    padding-top: calc(24px * var(--s));
+    padding-bottom: calc(20px * var(--s));
+    box-sizing: border-box;
+    line-height: 1;
+    white-space: nowrap;
+}
+.fx-bar {
+    position: relative;
+    display: block;
+    width: max-content;
+    max-width: calc(1920px - 2 * var(--gfx-mx) - 96px * var(--s));
+}
+.fx-bar[hidden] { visibility: hidden; display: block; }
+.fx-bar { overflow: hidden; }
+.fx-slide { position: relative; height: 100%; }
+.fx-shape { position: absolute; inset: 0; }
+.fx-bar1 { height: calc(60px * var(--s)); }
+.fx-bar2 { height: calc(65px * var(--s)); }
+/* Pfeilspitzen rechts */
+.fx-shape1 {
+    clip-path: polygon(0 0, calc(100% - 15px * var(--s)) 0, 100% 50%, calc(100% - 15px * var(--s)) 100%, 0 100%);
+    /* halbtransparentes Weiß, oben und unten leicht abgeschattet */
+    background: linear-gradient(to bottom,
+        rgba(160, 162, 175, 0.55) 0, var(--fx-light-edge) 4%, var(--fx-light) 12%, var(--fx-light) 88%, var(--fx-light-edge) 96%, rgba(160, 162, 175, 0.55) 100%);
+}
+.fx-shape2 {
+    clip-path: polygon(0 0, calc(100% - 17px * var(--s)) 0, 100% 50%, calc(100% - 17px * var(--s)) 100%, 0 100%);
+}
+.fx-dark {
+    background-color: var(--fx-dark);
+    background-image: var(--fx-texture);
+    background-size: calc(1024px * var(--s)) calc(512px * var(--s));
+    overflow: hidden;
+}
+.fx-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fx-clip {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    padding-left: calc(112px * var(--s));
+    padding-right: calc(46px * var(--s));
+}
+.fx-line1 {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    font-family: var(--fx-font1);
+    font-weight: 400;
+    font-size: calc(49.6px * var(--s));
+    letter-spacing: 0.021em;
+    padding-top: calc(3px * var(--s));
+    box-sizing: border-box;
+    color: var(--fx-text1);
+    background: linear-gradient(to bottom, var(--fx-text1) 30%, var(--fx-text1b) 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.fx-line1 .fx-hl { -webkit-text-fill-color: var(--fx-hl); }
+.fx-line2 {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: calc(112px * var(--s));
+    padding-right: calc(33px * var(--s));
+    padding-top: 0;
+    box-sizing: border-box;
+    font-family: var(--fx-font2);
+    font-weight: 700;
+    font-size: calc(46.5px * var(--s));
+    letter-spacing: 0.06em;
+    color: var(--fx-text2);
+    white-space: pre;
+}
+.fx-line2 .fx-ch { display: inline-block; white-space: pre; }
+/* Hervorhebung (*Text*): im festlichen Stil eigene Farbe und leichte Schrift, sonst Akzentfarbe */
+.fx-hl { color: var(--gfx-accent); }
+.fx-group .fx-hl, .gfx-ticker-style-festive .fx-hl, .gfx-msg-style-festive .fx-hl { color: var(--fx-hl); font-family: var(--fx-font1); font-weight: 400; }
+.fx-glow .fx-line2 { text-shadow: 0 0 calc(4px * var(--s)) rgba(255, 236, 214, 0.75), 0 0 calc(10px * var(--s)) rgba(255, 222, 190, 0.35), 0 calc(1px * var(--s)) calc(2px * var(--s)) rgba(0, 0, 0, 0.6); }
+.fx-glow .fx-line2 .fx-hl { text-shadow: 0 0 calc(4px * var(--s)) rgba(255, 200, 150, 0.55), 0 0 calc(10px * var(--s)) rgba(255, 190, 130, 0.25), 0 calc(1px * var(--s)) calc(2px * var(--s)) rgba(0, 0, 0, 0.6); }
+.fx-upper .fx-line1, .fx-upper .fx-line2 { text-transform: uppercase; }
+/* Sechseck (Spitzen links und rechts) mit leuchtendem Symbol */
+.fx-hex {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(192px * var(--s));
+    height: calc(169px * var(--s));
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: 50% 50%;
+}
+/* sanfter Lichtschein hinter dem Symbol */
+.fx-hex::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(150, 165, 200, 0.08), rgba(150, 165, 200, 0) 60%);
+    pointer-events: none;
+}
+.fx-icon {
+    z-index: 1;
+    position: relative;
+    max-width: 66%;
+    max-height: 66%;
+    width: auto;
+    height: auto;
+}
+.fx-glow .fx-icon { filter: drop-shadow(0 0 calc(5px * var(--s)) rgba(255, 255, 255, 0.85)) drop-shadow(0 0 calc(12px * var(--s)) rgba(255, 255, 255, 0.35)); }
+.fx-icon[hidden] { display: none; }
+/* Symbole aus der App haben ein festes Seitenverhältnis 1:1 */
+.fx-icon.fx-icon-builtin { width: 62%; height: 62%; max-width: none; max-height: none; }
+
+/* Bauchbinde im festlichen Stil: eigene Animation (JS), keine allgemeine */
+.gfx-lt--festive.gfx-anim { opacity: 1; transition: none; translate: none; clip-path: none; }
+.gfx-lt--festive .gfx-lt-box { display: none; }
+.gfx-lt--festive.gfx-pos-center { transform: translateX(-50%); }
+
+/* Timer im festlichen Stil: dieselbe Gruppe, Zeile 2 = Zeit */
+.gfx-timer-style-festive.gfx-anim { opacity: 1; transition: none; translate: none; clip-path: none; }
+.gfx-timer-style-festive .gfx-timer-box { display: none; }
+.gfx-timer-style-festive .fx-line2 { font-variant-numeric: tabular-nums; font-size: calc(54px * var(--s) * var(--gfx-timer-size, 1)); }
+.gfx-timer-style-festive.gfx-timer--warn .fx-line2 { color: var(--fx-hl); }
+.gfx-timer-style-festive.gfx-timer--done .fx-line2 { color: #ff8a80; }
+
+/* Ticker im festlichen Stil: Sternen-Balken, Beschriftung im hellen Pfeil-Feld */
+.gfx-ticker-style-festive {
+    --s: var(--gfx-scale);
+    height: calc(65px * var(--s));
+    background-color: var(--fx-dark);
+    background-image: var(--fx-texture);
+    background-size: calc(1024px * var(--s)) calc(512px * var(--s));
+    color: var(--fx-text2);
+}
+.gfx-ticker-style-festive .gfx-ticker-label {
+    position: relative;
+    background: var(--fx-light);
+    color: var(--fx-text1);
+    font-family: var(--fx-font1);
+    font-weight: 300;
+    letter-spacing: 0.055em;
+    padding-right: calc(46px * var(--s));
+    clip-path: polygon(0 0, calc(100% - 17px * var(--s)) 0, 100% 50%, calc(100% - 17px * var(--s)) 100%, 0 100%);
+}
+.gfx-ticker-style-festive .gfx-ticker-logo { filter: none; }
+.gfx-ticker-style-festive .gfx-ticker-item,
+.gfx-ticker-style-festive .gfx-ticker-flip { font-family: var(--fx-font2); font-weight: 700; letter-spacing: 0.045em; color: var(--fx-text2); }
+.gfx-ticker-style-festive .gfx-ticker-sep { color: var(--fx-hl); }
+.gfx-ticker-style-festive.fx-upper .gfx-ticker-label,
+.gfx-ticker-style-festive.fx-upper .gfx-ticker-track { text-transform: uppercase; }
+.gfx-ticker-style-festive.fx-glow .gfx-ticker-track { text-shadow: 0 0 calc(7px * var(--s)) rgba(255, 238, 220, 0.55), 0 calc(2px * var(--s)) calc(3px * var(--s)) rgba(0, 0, 0, 0.7); }
+.gfx-ticker-style-festive .gfx-ticker-track { position: relative; }
+.gfx-ticker-style-festive .fx-particles { z-index: 0; }
+.gfx-ticker-style-festive .gfx-ticker-move, .gfx-ticker-style-festive .gfx-ticker-flip { position: relative; z-index: 1; }
+
+/* Nachricht im festlichen Stil: heller Titel-Pfeil über einer Sternen-Fläche */
+.gfx-msg-style-festive .gfx-msg-box {
+    --s: var(--gfx-scale);
+    position: relative;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    text-align: left;
+}
+.gfx-msg-style-festive .gfx-msg-title {
+    display: inline-block;
+    position: relative;
+    margin: 0;
+    padding: calc(12px * var(--s)) calc(60px * var(--s)) calc(10px * var(--s)) calc(40px * var(--s));
+    font-family: var(--fx-font1);
+    font-weight: 300;
+    letter-spacing: 0.055em;
+    color: var(--fx-text1);
+    background: var(--fx-light);
+    clip-path: polygon(0 0, calc(100% - 18px * var(--s)) 0, 100% 50%, calc(100% - 18px * var(--s)) 100%, 0 100%);
+}
+.gfx-msg-style-festive .gfx-msg-text {
+    position: relative;
+    padding: calc(34px * var(--s) * var(--gfx-msg-size, 1)) calc(44px * var(--s) * var(--gfx-msg-size, 1));
+    color: var(--fx-text2);
+    font-family: var(--fx-font2);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+.gfx-msg-style-festive .gfx-msg-text > .fx-dark { position: absolute; inset: 0; z-index: 0; }
+.gfx-msg-style-festive .gfx-msg-text > .fx-msg-body { position: relative; z-index: 1; }
+.gfx-msg-style-festive.fx-upper .gfx-msg-title { text-transform: uppercase; }
+.gfx-msg-style-festive.fx-glow .gfx-msg-text { text-shadow: 0 0 calc(7px * var(--s)) rgba(255, 238, 220, 0.5), 0 calc(2px * var(--s)) calc(3px * var(--s)) rgba(0, 0, 0, 0.7); }
+.gfx-msg-style-festive .gfx-msg-logo { margin: 0 0 calc(16px * var(--s)); filter: drop-shadow(0 0 calc(6px * var(--s)) rgba(255, 255, 255, 0.6)); }
+
+.gfx-ticker-style-festive > .fx-dark { position: absolute; inset: 0; z-index: 0; }
+.gfx-ticker-style-festive > .gfx-ticker-label, .gfx-ticker-style-festive > .gfx-ticker-track { z-index: 1; }

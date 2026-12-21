@@ -12,11 +12,12 @@ function cfg(overrides = {}) {
                 timer: { style: 'split', anim: '', logoId: '', custom: { accent: '#ff0000', box: '#000000', boxOpacity: 0.5, text: '#fff', text2: '#eee', font: 'Georgia' } },
                 message: { style: 'line', anim: '', logoId: 'font1', custom: null },
                 image: { style: 'frame', anim: 'none', logoId: '', custom: null }
-            }
+            },
+            festive: { dark: '#00032a', dark2: '#14214a', textureId: 'logo1', particles: 'stars', uppercase: true }
         },
         background: { mode: 'green', color: '#00ff00', imageId: 'bg1', imageFit: 'cover' },
         tafelOverlays: { lowerThird: true, ticker: false, timer: false, logos: true, message: false, image: false },
-        lowerThird: { position: 'left', bottom: 12, autoHide: 0, songLine1: '{titel}', songLine2: 'Lied {nr} · Strophe {str}' },
+        lowerThird: { position: 'left', bottom: 12, autoHide: 0, songLine1: '{titel}', songLine2: 'Lied {nr} · Strophe {str}', songIcon: 'note' },
         ticker: { label: 'Aktuell', mode: 'scroll', speed: 120, flipSeconds: 6, position: 'bottom', separator: 'plus' },
         timer: { mode: 'countdown', durationMs: 60000, target: '10:00', label: 'Beginn', endText: '', warnSeconds: 10, position: 'c', size: 100, style: 'box', showSeconds: true },
         message: { position: 'center', size: 100, width: 70 },
@@ -33,7 +34,7 @@ const ASSETS = [
 
 function data() {
     return {
-        lowerThirds: [{ id: 'lt1', line1: 'Max', line2: 'Pfarrer' }],
+        lowerThirds: [{ id: 'lt1', line1: 'Max', line2: 'Pfarrer', icon: 'asset:logo1' }],
         tickerItems: [
             { id: 't1', text: 'Eins', enabled: true },
             { id: 't2', text: 'Aus', enabled: false },
@@ -92,16 +93,20 @@ describe('Programm-Zustand', () => {
         assert.equal('logoId' in o.lowerThird, false);
         assert.deepEqual([o.ticker.style, o.ticker.anim, o.timer.style, o.image.anim], ['float', 'wipe', 'split', 'none']);
         assert.equal(o.timer.custom.accent, '#ff0000', 'eigene Farben je Art bleiben erhalten');
+        assert.equal(state.theme.festive.texture, 'aaaaaaaaaaaaaaaa.png', 'eigenes Himmelsbild wird zur Datei');
+        assert.equal('textureId' in state.theme.festive, false);
         assert.deepEqual(state.fonts, [{ family: 'Hausschrift', file: 'cccccccccccccccc.woff2' }]);
     });
 
     test('Bauchbinde aus der Liste und aus einem Lied', () => {
         const fromList = buildProgramState({ cfg: cfg(), data: data(), live: { ...NOTHING_LIVE, lowerThird: { id: 'lt1' } }, assets: ASSETS });
         assert.deepEqual([fromList.lowerThird.line1, fromList.lowerThird.line2, fromList.lowerThird.position], ['Max', 'Pfarrer', 'left']);
+        assert.deepEqual(fromList.lowerThird.icon, { file: 'aaaaaaaaaaaaaaaa.png' }, 'Symbol des Eintrags');
 
         const song = { nr: '104', title: 'Titel', str: '1' };
         const fromSong = buildProgramState({ cfg: cfg(), data: data(), live: { ...NOTHING_LIVE, lowerThird: { id: songKey(song), song } }, assets: ASSETS });
         assert.deepEqual([fromSong.lowerThird.line1, fromSong.lowerThird.line2], ['Titel', 'Lied 104 · Strophe 1']);
+        assert.deepEqual(fromSong.lowerThird.icon, { builtin: 'note' }, 'Lieder bekommen das Lied-Symbol');
     });
 
     test('gelöschter Eintrag wird nicht mehr gezeigt', () => {

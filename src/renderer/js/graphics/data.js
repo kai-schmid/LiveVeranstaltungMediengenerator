@@ -41,7 +41,7 @@ function sanitize(raw) {
     const withId = item => (item && typeof item === 'object' ? { ...item, id: str(item.id) || uid() } : null);
     return {
         lowerThirds: arrayOr(raw.lowerThirds, d.lowerThirds).map(withId).filter(Boolean)
-            .map(i => ({ id: i.id, line1: str(i.line1), line2: str(i.line2) })),
+            .map(i => ({ id: i.id, line1: str(i.line1), line2: str(i.line2), icon: str(i.icon) })),
         tickerItems: arrayOr(raw.tickerItems, d.tickerItems).map(withId).filter(Boolean)
             .map(i => ({ id: i.id, text: str(i.text), enabled: i.enabled !== false })),
         messages: arrayOr(raw.messages, d.messages).map(withId).filter(Boolean)

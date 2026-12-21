@@ -20,6 +20,7 @@ const logos = require('./graphics/logos');
 const messages = require('./graphics/messages');
 const graphicImages = require('./graphics/images');
 const design = require('./graphics/design');
+const icons = require('./graphics/icons');
 const { readRenderConfig } = require('./config');
 const { runMigrations } = require('./migrations');
 const { renderTafel } = require('./render/tafel');
@@ -51,6 +52,7 @@ async function start() {
         }
     });
 
+    icons.init();   // Symbol-Auswahlen brauchen ihre Optionen, bevor die Einstellungen geladen werden
     settings.init({ onRender: render, onGraphics: controller.publish });
     valueDialog.init({ onApply: settings.setValue });
     boardRatio.init({ setValue: settings.setValue });

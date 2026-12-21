@@ -399,8 +399,12 @@
                         <label for="ltSongLine2">Zeile 2</label>
                         <input type="text" id="ltSongLine2" value="Lied {nr} · Strophe {str}" data-setting="gfx">
                     </div>
+                    <div>
+                        <label for="ltSongIcon">Symbol</label>
+                        <select id="ltSongIcon" data-setting="gfx" data-icon-select data-default="note"></select>
+                    </div>
                 </div>
-                <div class="hint">Platzhalter: <code>{nr}</code>, <code>{titel}</code>, <code>{str}</code>. Durch „·“ getrennte Teile mit leerem Platzhalter fallen weg (ohne Strophen also nur „Lied 104“). Ist Zeile 1 leer, rutscht Zeile 2 nach oben.</div>
+                <div class="hint">Platzhalter: <code>{nr}</code>, <code>{titel}</code>, <code>{str}</code>. Durch „·“ getrennte Teile mit leerem Platzhalter fallen weg (ohne Strophen also nur „Lied 104“). Ist Zeile 1 leer, rutscht Zeile 2 nach oben. Mit <code>*Sternchen*</code> wird ein Teil hervorgehoben, z. B. Zeile 1 <code>Gemeinde</code>, Zeile 2 <code>{titel} · *EG {nr}, {str}*</code>.</div>
             </details>
         </section>
 
@@ -727,6 +731,50 @@
                 </div>
             </div>
 
+            <h3 class="section-title">✨ Festlicher Stil <span class="muted">(Sechseck mit Sternenhimmel – Stil „Festlich“ bei den Einblendungen unten wählen)</span></h3>
+            <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thFxDark" value="#00032a" data-setting="gfx"><label for="thFxDark">Dunkle Fläche</label></div>
+                <div class="color-inline"><input type="color" id="thFxDark2" value="#14214a" data-setting="gfx"><label for="thFxDark2">Nebel im Himmel</label></div>
+                <div>
+                    <label for="thFxTexture">Eigenes Hintergrundbild statt Himmel</label>
+                    <select id="thFxTexture" data-setting="gfx" data-asset-select="image"></select>
+                </div>
+                <div class="color-inline"><input type="color" id="thFxLight" value="#f5f6f8" data-setting="gfx"><label for="thFxLight">Heller Balken</label></div>
+                <div>
+                    <label>Deckkraft heller Balken (<span id="thFxLightOpacityVal">70</span>%)</label>
+                    <input type="range" id="thFxLightOpacity" min="0" max="100" value="70" data-setting="gfx" data-display="thFxLightOpacityVal">
+                </div>
+                <div class="color-inline"><input type="color" id="thFxText1" value="#02042d" data-setting="gfx"><label for="thFxText1">Text Zeile 1</label></div>
+                <div class="color-inline"><input type="color" id="thFxText2" value="#ffffff" data-setting="gfx"><label for="thFxText2">Text Zeile 2</label></div>
+                <div class="color-inline"><input type="color" id="thFxHighlight" value="#eba465" data-setting="gfx"><label for="thFxHighlight">Hervorhebung <code>*so*</code></label></div>
+                <div></div>
+                <div>
+                    <label for="thFxFont1">Schrift Zeile 1</label>
+                    <input type="text" id="thFxFont1" list="fontList" value="Calibri" data-setting="gfx" class="font-input">
+                </div>
+                <div>
+                    <label for="thFxFont2">Schrift Zeile 2</label>
+                    <input type="text" id="thFxFont2" list="fontList" value="Calibri" data-setting="gfx" class="font-input">
+                </div>
+                <div></div>
+                <div>
+                    <label for="thFxParticles">Effekt</label>
+                    <select id="thFxParticles" data-setting="gfx">
+                        <option value="stars" selected>✨ Funkelnde Sterne</option>
+                        <option value="snow">❄️ Schneeflocken</option>
+                        <option value="sparks">🔥 Aufsteigende Funken</option>
+                        <option value="leaves">🍂 Fallende Blätter</option>
+                        <option value="petals">🌸 Blüten</option>
+                        <option value="none">Kein Effekt</option>
+                    </select>
+                </div>
+                <div class="color-inline"><input type="color" id="thFxParticleColor" value="#ffffff" data-setting="gfx"><label for="thFxParticleColor">Farbe des Effekts</label></div>
+                <div></div>
+                <label class="inline-check"><input type="checkbox" id="thFxUpper" checked data-setting="gfx"> <span>GROSSBUCHSTABEN</span></label>
+                <label class="inline-check"><input type="checkbox" id="thFxGlow" checked data-setting="gfx"> <span>Leuchten (Text & Symbol)</span></label>
+            </div>
+            <div class="hint">Die Jahreszeit-Vorlagen oben (🎄 Weihnachten, 🕯️ Advent, 🐣 Ostern, 🕊️ Pfingsten, 🌾 Erntedank, ☀️ Sommer) stellen alles passend ein. Eigene Varianten unter einem Namen speichern. In Bauchbinden lässt sich ein Teil mit <code>*Sternchen*</code> hervorheben, z. B. <code>O du fröhliche - *EG 44, 1-3*</code>.</div>
+
             <h3 class="section-title">Einblendungen <span class="muted">(Stil, Animation und auf Wunsch eigene Farben je Art)</span></h3>
             <details class="collapsible overlay-design" data-persist-open="designLtOpen">
                 <summary>📛 Bauchbinden</summary>
@@ -739,6 +787,7 @@
                         <option value="split">Zweifarbig</option>
                         <option value="line">Unterstrichen</option>
                         <option value="plain">Nur Text</option>
+                        <option value="festive">✨ Festlich (Sechseck)</option>
                     </select>
                 </div>
                 <div>
@@ -786,6 +835,7 @@
                         <option value="line">Box mit Farbkante</option>
                         <option value="float">Schwebend (abgerundet)</option>
                         <option value="plain">Nur Text</option>
+                        <option value="festive">✨ Festlich</option>
                     </select>
                 </div>
                 <div>
@@ -833,6 +883,7 @@
                         <option value="split">Zweifarbig</option>
                         <option value="line">Unterstrichen</option>
                         <option value="plain">Nur Text</option>
+                        <option value="festive">✨ Festlich (Sechseck mit Uhr)</option>
                     </select>
                 </div>
                 <div>
@@ -876,6 +927,7 @@
                         <option value="split">Zweifarbig</option>
                         <option value="line">Unterstrichen</option>
                         <option value="plain">Nur Text</option>
+                        <option value="festive">✨ Festlich</option>
                     </select>
                 </div>
                 <div>

@@ -318,13 +318,26 @@ Stile je Einblendungsart:
 
 | Art | Stile |
 |---|---|
-| 📛 Bauchbinde | Box mit Farbkante, nur Box, zweifarbig, unterstrichen, nur Text |
-| 📜 Ticker | Box mit Farbfeld, nur Box, Box mit Farbkante, schwebend (abgerundet, mit Randabstand), nur Text |
-| ⏱️ Timer | Box mit Farbkante, nur Box, zweifarbig (Beschriftung auf Akzentfarbe), unterstrichen, nur Text |
-| 💬 Nachricht | Box mit Farbkante, nur Box, zweifarbig (Überschrift auf Akzentfarbe), unterstrichen, nur Text |
+| 📛 Bauchbinde | Box mit Farbkante, nur Box, zweifarbig, unterstrichen, nur Text, **✨ festlich (Sechseck)** |
+| 📜 Ticker | Box mit Farbfeld, nur Box, Box mit Farbkante, schwebend (abgerundet, mit Randabstand), nur Text, **✨ festlich** |
+| ⏱️ Timer | Box mit Farbkante, nur Box, zweifarbig (Beschriftung auf Akzentfarbe), unterstrichen, nur Text, **✨ festlich (Sechseck mit Uhr)** |
+| 💬 Nachricht | Box mit Farbkante, nur Box, zweifarbig (Überschrift auf Akzentfarbe), unterstrichen, nur Text, **✨ festlich** |
 | 🖼️ Bild im Fenster | ohne Rahmen, abgerundet mit Schatten, Rahmen in Akzentfarbe (Vollbilder bleiben randlos) |
 
 Die eingebauten Vorlagen setzen auch die Stile aller Einblendungen passend; eigene Vorlagen und Design-Dateien speichern alles mit.
+
+In jeder Bauchbinde (und in Nachrichten) lässt sich ein Teil mit `*Sternchen*` **hervorheben** – z. B. `O du fröhliche - *EG 44, 1-3*`. Er erscheint in der Akzent- bzw. Hervorhebungsfarbe.
+
+#### ✨ Festlicher Stil & Jahreszeiten
+
+Nachgebaut nach den After-Effects-Bauchbinden der Weihnachtsgottesdienste – Maße, Farben, Schrift und Animation sind am Original gemessen:
+
+- **Aussehen:** Sechseck mit Sternenhimmel und leuchtendem Symbol, darüber ein halbtransparenter heller Balken mit Pfeilspitze (Zeile 1, z. B. Name), darunter ein dunkler Sternen-Balken (Zeile 2, fett und leuchtend). Schrift *Calibri*, Großbuchstaben.
+- **Animation:** Das Sechseck klappt aus einer schmalen Raute auf, der helle und danach der dunkle Balken gleiten mit Bewegungsunschärfe unter dem Sechseck hervor, Zeile 1 steigt von unten in den Balken, Zeile 2 erscheint Buchstabe für Buchstabe (immer in rund 0,65 s, egal wie lang). Ausblenden läuft rückwärts. Die Sterne funkeln dabei ständig.
+- **Jahreszeiten:** Unter **Vorlage** gibt es 🎄 *Weihnachten (Sternenhimmel)* – die Originalwerte –, 🕯️ *Advent* (violett, Schnee), 🐣 *Ostern* (grün, Blüten), 🕊️ *Pfingsten* (rot, Funken), 🌾 *Erntedank* (braun, fallende Blätter) und ☀️ *Sommer* (blau, Funken). Sie setzen Farben, Effekt und den Stil aller Einblendungen.
+- **Eigene Jahreszeit:** Im Bereich **✨ Festlicher Stil** lassen sich dunkle Fläche, Nebel, heller Balken (Farbe & Deckkraft), Textfarben, Hervorhebung, Schriften, Effekt (Sterne, Schnee, Funken, Blätter, Blüten, keiner) und dessen Farbe einstellen – oder statt des Himmels ein **eigenes Hintergrundbild** aus der Bibliothek. Danach oben unter einem Namen (z. B. „Ostern 2027“) speichern.
+- **Symbole:** Jede Bauchbinde hat eine Symbol-Auswahl: Noten, Pfarrer, Person, Bibel, Liste (Abkündigungen), Opferkasten, Kirche, Kreuz, Taube, Kerze, Stern, Herz, Mikrofon, Uhr, Sonne, Ähre – oder ein eigenes Bild aus der Bibliothek (z. B. das Gemeinde-Logo als SVG). *Standard* nimmt das „Logo in der Bauchbinde“ aus dem Design. Lied-Bauchbinden (📛 in der Liederliste) bekommen das Symbol aus der Lied-Vorlage (Standard: Noten).
+- **Wie im Original:** Zeile 1 = wer (z. B. `Sing-Team`, `Matthias Baral`), Zeile 2 = was, mit Hervorhebung (z. B. `Schriftlesung: *Lukas 2, 1-7*`). Für Lieder z. B. Vorlage Zeile 1 `Sing-Team`, Zeile 2 `{titel} · *EG {nr}, {str}*`.
 
 ---
 
@@ -465,8 +478,8 @@ npm run test:render  # Render-Tests: Tafel, Tally-Website und Grafik-Ausgabe in 
 npm run test:all     # beides nacheinander
 ```
 
-- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes), Grafiken (Timer-Logik inkl. Automatik, Programm-Zustand, Lied-Vorlagen, Liedverzeichnis-CSV, Asset-Speicher, Grafik-Webserver), Chroma-Key am ATEM (Farbumrechnung, Befehle an einen simulierten ATEM).
-- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video (läuft und ist groß genug) und Verhalten bei Verbindungsabbruch. Außerdem Browser-Tests der Grafik-Ausgabe über den echten Webserver: Bauchbinde, Ticker, Timer mit Uhrabgleich, Logos, Chroma-Hintergrund, Key-Modus, Trennung von Key-Ausgabe (nie Tafel) und Liedtafel (nur freigegebene Einblendungen).
+- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes), Grafiken (Timer-Logik inkl. Automatik, Programm-Zustand, Lied-Vorlagen, Liedverzeichnis-CSV, Asset-Speicher, Grafik-Webserver), Chroma-Key am ATEM (Farbumrechnung, Befehle an einen simulierten ATEM), festlicher Stil (Hervorhebungen, Symbole, Zeitablauf, Symbol-Auswahl).
+- **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video (läuft und ist groß genug) und Verhalten bei Verbindungsabbruch. Außerdem Browser-Tests der Grafik-Ausgabe über den echten Webserver: Bauchbinde, Ticker, Timer mit Uhrabgleich, Logos, Chroma-Hintergrund, Key-Modus, Trennung von Key-Ausgabe (nie Tafel) und Liedtafel (nur freigegebene Einblendungen), Design je Einblendungsart und festlicher Stil (Schreibmaschine, Hervorhebung, Symbol, eigene Ausblend-Animation).
 
 GitHub Actions führt beide bei jedem Push aus (`.github/workflows/test.yml`).
 
@@ -487,7 +500,7 @@ src/main/                    ATEM-Upload, Chroma-Key am ATEM, Monitore, Update-P
 src/main/tally/              Tally: ATEM-Verbindung (nur lesend), Webserver mit Live-Updates
 src/main/graphics/           Grafik-Zustand, Liedtafel-/Fill-/Key-Fenster, Webserver der Browser-Quelle
 src/main/assets/             Bild-/Schrift-Bibliothek im App-Datenordner, Protokoll lt-asset://
-src/graphics/                Grafik-Ausgabe (HTML/CSS): Fenster, Browser-Quelle und Vorschau
+src/graphics/                Grafik-Ausgabe (HTML/CSS): Fenster, Browser-Quelle und Vorschau; festive.js = festlicher Stil (Sechseck, Sternenhimmel, Symbole)
 src/tally-web/               Tally-Website (läuft im Browser von Handy/Tablet)
 src/renderer/index.html      Oberfläche
 src/renderer/js/             Navigation, Einstellungen, Liederliste, Ausgaben, Export/Import, Updates
