@@ -38,4 +38,4 @@ async function uploadStillToAtem({ ip, slot, mp, rgbaArray }) {
     }
 }
 
-module.exports = { uploadStillToAtem };
+module.exports = { uploadStillToAtem, connectToAtem };

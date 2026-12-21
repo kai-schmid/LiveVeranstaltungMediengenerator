@@ -4,6 +4,7 @@ const storage = require('./storage');
 const { formatNumber } = require('./format');
 
 let onRenderNeeded = () => {};
+let onGraphicsNeeded = () => {};
 
 function settingElements() {
     return document.querySelectorAll('[data-setting]');
@@ -49,6 +50,7 @@ function handleChange(el) {
     updateDisplay(el);
     save();
     if (el.dataset.setting === 'render') onRenderNeeded();
+    if (el.dataset.setting === 'gfx') onGraphicsNeeded();
 }
 
 // Wert per Code setzen (z.B. aus dem Eingabedialog) – verhält sich wie eine Benutzereingabe
@@ -90,8 +92,9 @@ function importValues(values) {
     });
 }
 
-function init({ onRender }) {
+function init({ onRender, onGraphics = () => {} }) {
     onRenderNeeded = onRender;
+    onGraphicsNeeded = onGraphics;
     restoreSettings();
     restoreCollapsedSections();
 

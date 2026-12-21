@@ -53,6 +53,9 @@ function readRenderConfig() {
             cardColor: value('cardColor'),
             cardHeight: percent('cardHeight'),     // Anteil der Zeilenhöhe 0..1
             cardGap: number('cardGap'),            // Abstand der Ziffern-Karten (Basis-Pixel)
+            font: value('tafelFont') || 'Arial',   // Schriftart der Tafel
+            showTitles: checked('showTitles'),     // Liedtitel hinter den Strophen
+            titleSize: number('titleSize'),
             customColors: checked('useCustomTextColor')
                 ? { number: value('numberTextColor'), strophen: value('strophenTextColor') }
                 : null
@@ -68,4 +71,113 @@ function readAtemConfig() {
     };
 }
 
-module.exports = { readRenderConfig, readAtemConfig };
+const int = (id, fallback) => {
+    const n = parseInt(value(id), 10);
+    return Number.isFinite(n) ? n : fallback;
+};
+
+// Design je Einblendungsart: Präfix der Element-IDs (th<Präfix>Style …) und welche Felder es gibt
+const OVERLAY_DESIGN = {
+    lowerThird: { prefix: 'Lt', logo: true, text: true },
+    ticker: { prefix: 'Tk', logo: true, text: true },
+    timer: { prefix: 'Tm', logo: false, text: true },
+    message: { prefix: 'Ms', logo: true, text: true },
+    image: { prefix: 'Img', logo: false, text: false }
+};
+
+function readOverlayDesign({ prefix, logo, text }) {
+    const id = name => `th${prefix}${name}`;
+    let custom = null;
+    if (checked(id('Custom'))) {
+        custom = { accent: value(id('Accent')), box: value(id('Box')), boxOpacity: percent(id('BoxOpacity')) };
+        if (text) Object.assign(custom, { text: value(id('Text')), text2: value(id('Text2')), font: value(id('Font')).trim() });
+    }
+    return {
+        style: value(id('Style')),
+        anim: value(id('Anim')),
+        logoId: logo ? value(id('Logo')) : '',
+        custom
+    };
+}
+
+// Einstellungen der Grafik-Ausgabe (Design, Hintergrund, Bauchbinde, Ticker, Timer …)
+function readGraphicsConfig() {
+    const overlays = {};
+    Object.entries(OVERLAY_DESIGN).forEach(([key, def]) => { overlays[key] = readOverlayDesign(def); });
+    return {
+        theme: {
+            font: value('thFont'),
+            font2: value('thFont2'),
+            fontWeight: int('thFontWeight', 700),
+            accent: value('thAccent'),
+            box: value('thBox'),
+            boxOpacity: percent('thBoxOpacity'),
+            text: value('thText'),
+            text2: value('thText2'),
+            radius: number('thRadius'),
+            scale: percent('thScale'),
+            margin: number('thMargin'),
+            animMs: number('thAnimMs'),
+            animType: value('thAnimType'),
+            shadow: checked('thShadow'),
+            overlays
+        },
+        background: {
+            mode: value('bgKeyMode'),
+            color: value('bgKeyColor'),
+            imageId: value('bgImage'),
+            imageFit: value('bgImageFit')
+        },
+        // Welche Einblendungen zusätzlich auf dem Liedtafel-Fenster erscheinen (die Key-Ausgabe zeigt immer alle)
+        tafelOverlays: {
+            lowerThird: checked('tafelShowLowerThird'),
+            ticker: checked('tafelShowTicker'),
+            timer: checked('tafelShowTimer'),
+            logos: checked('tafelShowLogos'),
+            message: checked('tafelShowMessage'),
+            image: checked('tafelShowImage')
+        },
+        lowerThird: {
+            position: value('ltPosition'),
+            bottom: number('ltBottom'),
+            // Sekunden bis zum automatischen Ausblenden (0 = bleibt stehen)
+            autoHide: checked('ltAutoHideOn') ? Math.max(1, int('ltAutoHide', 8)) : 0,
+            autoHideSongs: checked('ltAutoHideSongs'),
+            songLine1: value('ltSongLine1'),
+            songLine2: value('ltSongLine2')
+        },
+        ticker: {
+            label: value('tkLabel').trim(),
+            mode: value('tkMode'),
+            speed: number('tkSpeed'),
+            flipSeconds: Math.max(2, int('tkFlipSeconds', 6)),
+            position: value('tkPosition'),
+            separator: value('tkSeparator')
+        },
+        timer: {
+            mode: value('tmMode'),
+            durationMs: (Math.max(0, int('tmMinutes', 0)) * 60 + Math.max(0, int('tmSeconds', 0))) * 1000,
+            target: value('tmTarget'),
+            label: value('tmLabel').trim(),
+            endText: value('tmEndText').trim(),
+            warnSeconds: Math.max(0, int('tmWarn', 0)),
+            position: value('tmPosition'),
+            size: number('tmSize'),
+            showSeconds: checked('tmShowSeconds')
+        },
+        message: {
+            position: value('msPosition'),
+            size: number('msSize'),
+            width: number('msWidth')
+        },
+        image: {
+            mode: value('imgMode'),
+            fit: value('imgFit'),
+            x: number('imgX'),
+            y: number('imgY'),
+            width: number('imgWidth')
+        }
+    };
+}
+
+module.exports = { readRenderConfig, readAtemConfig, readGraphicsConfig, OVERLAY_DESIGN };

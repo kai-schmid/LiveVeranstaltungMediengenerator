@@ -4,270 +4,1047 @@
     <meta charset="UTF-8">
     <title>ATEM Liedertafel Generator</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="../graphics/graphics.css">
 </head>
 <body>
 
     <!--
         Konventionen für die Bedienelemente (ausgewertet in js/settings.js):
           data-setting="render"  -> Wert wird gespeichert und die Tafel neu gezeichnet
+          data-setting="gfx"     -> Wert wird gespeichert und die Grafik-Ausgabe aktualisiert
           data-setting="store"   -> Wert wird nur gespeichert
           data-display="<id>"    -> Element, in dem der aktuelle Reglerwert angezeigt wird
           data-precise="<Titel>" -> Wert lässt sich zusätzlich über den Eingabedialog setzen
           data-enables="<id>"    -> Änderung hakt die Checkbox <id> automatisch an
           data-enables="<id>=<wert>" -> Änderung setzt die Auswahl <id> auf <wert>
           data-persist-open="<key>" (an <details>) -> Auf-/Zugeklappt-Zustand wird gemerkt
+          data-asset-select="image" (an <select>) -> Auswahl wird mit den Bildern aus der Bibliothek gefüllt
     -->
 
-    <!-- Linkes Bedienfeld -->
-    <div class="panel">
+    <!-- Navigation: ein Menüpunkt je Grafik-Art -->
+    <nav class="sidebar" id="sidebar">
+        <div class="brand">Liedertafel</div>
+        <button class="nav-btn" data-page="tafel" title="Strg+1">🎵 <span>Liedtafel</span><i class="live-dot" data-live="tafelwindow"></i></button>
+        <button class="nav-btn" data-page="lowerthirds" title="Strg+2">📛 <span>Bauchbinden</span><i class="live-dot" data-live="lowerthirds"></i></button>
+        <button class="nav-btn" data-page="ticker" title="Strg+3">📜 <span>Ticker</span><i class="live-dot" data-live="ticker"></i></button>
+        <button class="nav-btn" data-page="timer" title="Strg+4">⏱️ <span>Timer</span><i class="live-dot" data-live="timer"></i></button>
+        <button class="nav-btn" data-page="logos" title="Strg+5">🔰 <span>Logos</span><i class="live-dot" data-live="logos"></i></button>
+        <button class="nav-btn" data-page="messages" title="Strg+6">💬 <span>Nachrichten</span><i class="live-dot" data-live="messages"></i></button>
+        <button class="nav-btn" data-page="images" title="Strg+7">🖼️ <span>Bilder</span><i class="live-dot" data-live="images"></i></button>
+        <div class="nav-sep"></div>
+        <button class="nav-btn" data-page="design" title="Strg+8">🎨 <span>Design</span></button>
+        <button class="nav-btn" data-page="output" title="Strg+9">🔑 <span>Key-Ausgabe</span><i class="live-dot" data-live="output"></i></button>
+        <button class="nav-btn" data-page="settings" title="Strg+0">⚙️ <span>Einstellungen</span></button>
+        <div class="nav-spacer"></div>
+        <button class="btn-panic" id="hideAllBtn" title="Bauchbinde, Ticker, Timer, Nachricht und Bild ausblenden (Strg+Umschalt+H). Liedtafel und Logos bleiben.">⏏ Einblendungen aus</button>
+    </nav>
 
-        <details class="collapsible design-settings" data-persist-open="designSettingsOpen" open>
-            <summary>🎨 Hintergrund & Tafel-Design (16:9)</summary>
+    <!-- Seiten -->
+    <main class="panel page-panel">
 
-            <!-- Bilddateien -->
-            <input type="file" id="bgInput" accept="image/*" hidden>
-            <div class="bg-row">
-                <button class="btn-file" id="bgSelectBtn">🖼️ Äußeres Hintergrundbild...</button>
-                <button class="btn-clear-bg" id="bgClearBtn" title="Hintergrundbild entfernen">✕</button>
+        <!-- ===================== Liedtafel ===================== -->
+        <section class="page" data-page="tafel">
+            <div class="page-head">
+                <h2>🎵 Liedtafel</h2>
+                <span class="muted">für ATEM Media Player, PNG und Liedtafel-Fenster</span>
             </div>
 
-            <input type="file" id="texInput" accept="image/*" hidden>
-            <div class="bg-row">
-                <button class="btn-file btn-texture" id="texSelectBtn">🪵 Eigene Holz-Textur (Foto) für Tafel...</button>
-                <button class="btn-clear-bg" id="texClearBtn" title="Holz-Textur entfernen">✕</button>
-            </div>
+            <details class="collapsible design-settings" data-persist-open="designSettingsOpen" open>
+                <summary>🎨 Hintergrund & Tafel-Design (16:9)</summary>
 
-            <!-- Bild-Ebenen: Hintergrund, Holz-Textur und Master (wirkt auf beide + Rahmen & Leisten) -->
-            <div class="layer-grid section-divider">
-                <div></div>
-                <label>Bild-Modus</label>
-                <label>Skalierung</label>
-                <label>Helligkeit</label>
-                <label>Tönung</label>
+                <!-- Bilddateien -->
+                <input type="file" id="bgInput" accept="image/*" hidden>
+                <div class="bg-row">
+                    <button class="btn-file" id="bgSelectBtn">🖼️ Äußeres Hintergrundbild...</button>
+                    <button class="btn-clear-bg" id="bgClearBtn" title="Hintergrundbild entfernen">✕</button>
+                </div>
 
-                <span class="layer-name">🖼️ Hintergrund</span>
-                <select id="bgMode" data-setting="render">
-                    <option value="tile" selected>Kacheln</option>
-                    <option value="cover">Vollbild</option>
-                </select>
-                <div>
-                    <span class="layer-value"><span id="bgScaleVal" class="val-edit" title="Klicken für genauen Wert">50</span>%</span>
-                    <input type="range" id="bgScale" min="10" max="200" step="any" value="50"
-                           data-setting="render" data-display="bgScaleVal" data-precise="Hintergrund-Skalierung">
+                <input type="file" id="texInput" accept="image/*" hidden>
+                <div class="bg-row">
+                    <button class="btn-file btn-texture" id="texSelectBtn">🪵 Eigene Holz-Textur (Foto) für Tafel...</button>
+                    <button class="btn-clear-bg" id="texClearBtn" title="Holz-Textur entfernen">✕</button>
                 </div>
-                <div>
-                    <span class="layer-value"><span id="bgBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
-                    <input type="range" id="bgBrightness" step="any" min="20" max="180" value="100"
-                           data-setting="render" data-display="bgBrightVal" data-precise="Hintergrund-Helligkeit">
-                </div>
-                <div>
-                    <span class="layer-value"><span id="bgTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
-                    <div class="color-inline">
-                        <input type="color" id="bgTintColor" value="#d7a15c" data-setting="render">
-                        <input type="range" id="bgTintOpacity" step="any" min="0" max="100" value="0"
-                               data-setting="render" data-display="bgTintVal" data-precise="Hintergrund-Tönung">
+
+                <!-- Bild-Ebenen: Hintergrund, Holz-Textur und Master (wirkt auf beide + Rahmen & Leisten) -->
+                <div class="layer-grid section-divider">
+                    <div></div>
+                    <label>Bild-Modus</label>
+                    <label>Skalierung</label>
+                    <label>Helligkeit</label>
+                    <label>Tönung</label>
+
+                    <span class="layer-name">🖼️ Hintergrund</span>
+                    <select id="bgMode" data-setting="render">
+                        <option value="tile" selected>Kacheln</option>
+                        <option value="cover">Vollbild</option>
+                    </select>
+                    <div>
+                        <span class="layer-value"><span id="bgScaleVal" class="val-edit" title="Klicken für genauen Wert">50</span>%</span>
+                        <input type="range" id="bgScale" min="10" max="200" step="any" value="50"
+                               data-setting="render" data-display="bgScaleVal" data-precise="Hintergrund-Skalierung">
+                    </div>
+                    <div>
+                        <span class="layer-value"><span id="bgBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
+                        <input type="range" id="bgBrightness" step="any" min="20" max="180" value="100"
+                               data-setting="render" data-display="bgBrightVal" data-precise="Hintergrund-Helligkeit">
+                    </div>
+                    <div>
+                        <span class="layer-value"><span id="bgTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
+                        <div class="color-inline">
+                            <input type="color" id="bgTintColor" value="#d7a15c" data-setting="render">
+                            <input type="range" id="bgTintOpacity" step="any" min="0" max="100" value="0"
+                                   data-setting="render" data-display="bgTintVal" data-precise="Hintergrund-Tönung">
+                        </div>
+                    </div>
+
+                    <span class="layer-name">🪵 Holz / Tafel</span>
+                    <select id="texMode" data-setting="render">
+                        <option value="tile" selected>Kacheln</option>
+                        <option value="cover">Vollbild</option>
+                    </select>
+                    <div>
+                        <span class="layer-value"><span id="texScaleVal" class="val-edit" title="Klicken für genauen Wert">50</span>%</span>
+                        <input type="range" id="texScale" min="10" max="200" step="any" value="50"
+                               data-setting="render" data-display="texScaleVal" data-precise="Textur-Skalierung">
+                    </div>
+                    <div>
+                        <span class="layer-value"><span id="texBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
+                        <input type="range" id="texBrightness" step="any" min="20" max="180" value="100"
+                               data-setting="render" data-display="texBrightVal" data-precise="Holz-Helligkeit">
+                    </div>
+                    <div>
+                        <span class="layer-value"><span id="texTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
+                        <div class="color-inline">
+                            <input type="color" id="texTintColor" value="#d7a15c" data-setting="render">
+                            <input type="range" id="texTintOpacity" step="any" min="0" max="100" value="0"
+                                   data-setting="render" data-display="texTintVal" data-precise="Holz-Tönung">
+                        </div>
+                    </div>
+
+                    <span class="layer-name master">🎚️ Master</span>
+                    <span class="layer-hint">wirkt auf alles<br>außer Text</span>
+                    <div></div>
+                    <div>
+                        <span class="layer-value"><span id="masterBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
+                        <input type="range" id="masterBrightness" step="any" min="20" max="180" value="100"
+                               data-setting="render" data-display="masterBrightVal" data-precise="Master-Helligkeit">
+                    </div>
+                    <div>
+                        <span class="layer-value"><span id="masterTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
+                        <div class="color-inline">
+                            <input type="color" id="masterTintColor" value="#d7a15c" data-setting="render">
+                            <input type="range" id="masterTintOpacity" step="any" min="0" max="100" value="0"
+                                   data-setting="render" data-display="masterTintVal" data-precise="Master-Tönung">
+                        </div>
                     </div>
                 </div>
 
-                <span class="layer-name">🪵 Holz / Tafel</span>
-                <select id="texMode" data-setting="render">
-                    <option value="tile" selected>Kacheln</option>
-                    <option value="cover">Vollbild</option>
-                </select>
-                <div>
-                    <span class="layer-value"><span id="texScaleVal" class="val-edit" title="Klicken für genauen Wert">50</span>%</span>
-                    <input type="range" id="texScale" min="10" max="200" step="any" value="50"
-                           data-setting="render" data-display="texScaleVal" data-precise="Textur-Skalierung">
-                </div>
-                <div>
-                    <span class="layer-value"><span id="texBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
-                    <input type="range" id="texBrightness" step="any" min="20" max="180" value="100"
-                           data-setting="render" data-display="texBrightVal" data-precise="Holz-Helligkeit">
-                </div>
-                <div>
-                    <span class="layer-value"><span id="texTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
-                    <div class="color-inline">
-                        <input type="color" id="texTintColor" value="#d7a15c" data-setting="render">
-                        <input type="range" id="texTintOpacity" step="any" min="0" max="100" value="0"
-                               data-setting="render" data-display="texTintVal" data-precise="Holz-Tönung">
-                    </div>
-                </div>
-
-                <span class="layer-name master">🎚️ Master</span>
-                <span class="layer-hint">wirkt auf alles<br>außer Text</span>
-                <div></div>
-                <div>
-                    <span class="layer-value"><span id="masterBrightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%</span>
-                    <input type="range" id="masterBrightness" step="any" min="20" max="180" value="100"
-                           data-setting="render" data-display="masterBrightVal" data-precise="Master-Helligkeit">
-                </div>
-                <div>
-                    <span class="layer-value"><span id="masterTintVal" class="val-edit" title="Klicken für genauen Wert">0</span>%</span>
-                    <div class="color-inline">
-                        <input type="color" id="masterTintColor" value="#d7a15c" data-setting="render">
-                        <input type="range" id="masterTintOpacity" step="any" min="0" max="100" value="0"
-                               data-setting="render" data-display="masterTintVal" data-precise="Master-Tönung">
-                    </div>
-                </div>
-            </div>
-
-            <label class="checkbox-row">
-                <input type="checkbox" id="seamlessTile" checked data-setting="render">
-                <span><b>Nahtlose Textur:</b> Helligkeit & Übergänge am Kachel-Rand automatisch angleichen</span>
-            </label>
-
-            <!-- Tafel-Stil & Deckkraft -->
-            <div class="settings-grid section-divider">
-                <div>
-                    <label for="boardStyle">Tafel-Stil</label>
-                    <select id="boardStyle" data-setting="render">
-                        <option value="spruce" selected>🌲 Fichte Nordisch (Hell)</option>
-                        <option value="wood">🪵 Dunkle Eiche / Nussbaum</option>
-                        <option value="dark">⬛ Modern Dunkel</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Tafel-Deckkraft (<span id="opacityVal">100</span>%)</label>
-                    <input type="range" id="boxOpacity" min="0" max="100" value="100"
-                           data-setting="render" data-display="opacityVal">
-                </div>
-            </div>
-
-            <!-- Farbe für Rahmen & Einschubleisten -->
-            <div class="border-custom-row section-divider">
-                <div>
-                    <label for="borderMode">Rand & Leisten</label>
-                    <select id="borderMode" data-setting="render">
-                        <option value="style" selected>Stil-Standard</option>
-                        <option value="custom">Eigene Farben</option>
-                        <option value="wood">Aus Holzfarbe (auto)</option>
-                        <option value="texture">Holz-Textur</option>
-                    </select>
-                </div>
-                <div class="color-inline">
-                    <input type="color" id="customBorderColor" value="#8b5a2b" data-setting="render" data-enables="borderMode=custom|texture">
-                    <label for="customBorderColor">Außenrand</label>
-                </div>
-                <div class="color-inline">
-                    <input type="color" id="customInnerBorderColor" value="#4a2e14" data-setting="render" data-enables="borderMode=custom|texture">
-                    <label for="customInnerBorderColor">Zierlinie & Leisten</label>
-                </div>
-            </div>
-            <div class="frame-tint-row">
-                <label>Rand-Tönung bei Holz-Textur (<span id="frameTintVal" class="val-edit" title="Klicken für genauen Wert">50</span>%)</label>
-                <input type="range" id="frameTextureTint" min="0" max="100" step="any" value="50"
-                       data-setting="render" data-display="frameTintVal" data-precise="Rand-Tönung"
-                       data-enables="borderMode=texture">
-            </div>
-
-            <!-- Größe, Position & Strophen-Schriftgröße -->
-            <div class="slider-grid section-divider">
-                <div>
-                    <label>Tafel-Größe (<span id="scaleVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
-                    <input type="range" id="boardScale" min="30" max="120" step="any" value="100"
-                           data-setting="render" data-display="scaleVal" data-precise="Tafel-Größe">
-                </div>
-                <div>
-                    <label>Pos. X (<span id="posXVal">50</span>%)</label>
-                    <input type="range" id="boardPosX" min="0" max="100" value="50"
-                           data-setting="render" data-display="posXVal">
-                </div>
-                <div>
-                    <label>Pos. Y (<span id="posYVal">50</span>%)</label>
-                    <input type="range" id="boardPosY" min="0" max="100" value="50"
-                           data-setting="render" data-display="posYVal">
-                </div>
-                <div>
-                    <label>Strophen (<span id="strSizeVal">95</span>px)</label>
-                    <input type="range" id="strophenSize" min="65" max="140" value="95"
-                           data-setting="render" data-display="strSizeVal">
-                </div>
-            </div>
-
-            <!-- Breite & Höhe der Tafel (bestimmen das Seitenverhältnis) -->
-            <div class="board-ratio-row">
-                <div>
-                    <label>Breite (<span id="boardWidthVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
-                    <input type="range" id="boardWidth" min="40" max="120" step="any" value="100"
-                           data-setting="render" data-display="boardWidthVal" data-precise="Tafel-Breite">
-                </div>
-                <div>
-                    <label>Höhe (<span id="boardHeightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
-                    <input type="range" id="boardHeight" min="40" max="120" step="any" value="100"
-                           data-setting="render" data-display="boardHeightVal" data-precise="Tafel-Höhe">
-                </div>
-                <div class="board-ratio-info">
-                    <span>Verhältnis <b id="boardRatio">16:9</b></span>
-                    <button class="btn-small" id="resetRatioBtn" title="Breite & Höhe auf 100 % (16:9) zurücksetzen">↺ 16:9</button>
-                </div>
-            </div>
-
-            <label class="checkbox-row">
-                <input type="checkbox" id="showStrPrefix" checked data-setting="render">
-                <span>Präfix <b>„Str.“</b> vor den Strophen anzeigen (sonst nur Zahlen/Text)</span>
-            </label>
-
-            <!-- Schrift & Einschub-Karten -->
-            <div class="text-style-row section-divider">
-                <div>
-                    <label for="textMode">Text-Darstellung</label>
-                    <select id="textMode" data-setting="render">
-                        <option value="plain" selected>✏️ Direkt auf der Tafel</option>
-                        <option value="cards">🃏 Einschub-Karten (ganze Nummer)</option>
-                        <option value="digitCards">🔢 Einschub-Karten (je Ziffer)</option>
-                    </select>
-                </div>
-                <div class="color-inline">
-                    <input type="color" id="cardColor" value="#f4f1e8" data-setting="render">
-                    <label for="cardColor">Kartenfarbe</label>
-                </div>
-            </div>
-
-            <div class="settings-grid section-divider">
-                <div>
-                    <label>Kartenhöhe (<span id="cardHeightVal" class="val-edit" title="Klicken für genauen Wert">65</span>% der Zeile)</label>
-                    <input type="range" id="cardHeight" min="30" max="100" step="any" value="65"
-                           data-setting="render" data-display="cardHeightVal" data-precise="Kartenhöhe">
-                </div>
-                <div>
-                    <label>Ziffern-Abstand (<span id="cardGapVal">11</span>px)</label>
-                    <input type="range" id="cardGap" min="0" max="40" value="11"
-                           data-setting="render" data-display="cardGapVal">
-                </div>
-            </div>
-
-            <label class="checkbox-row">
-                <input type="checkbox" id="topDivider" checked data-setting="render">
-                <span><b>Leiste über der ersten Reihe</b> (Einschubkante oben, damit auch die erste Reihe zwischen zwei Leisten hängt)</span>
-            </label>
-
-            <div class="border-custom-row section-divider">
-                <label class="inline-check">
-                    <input type="checkbox" id="useCustomTextColor" data-setting="render">
-                    <b>Eigene Schriftfarbe:</b>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="seamlessTile" checked data-setting="render">
+                    <span><b>Nahtlose Textur:</b> Helligkeit & Übergänge am Kachel-Rand automatisch angleichen</span>
                 </label>
-                <div class="color-inline">
-                    <input type="color" id="numberTextColor" value="#ffffff" data-setting="render" data-enables="useCustomTextColor">
-                    <label for="numberTextColor">Liednummer</label>
+
+                <!-- Tafel-Stil & Deckkraft -->
+                <div class="settings-grid section-divider">
+                    <div>
+                        <label for="boardStyle">Tafel-Stil</label>
+                        <select id="boardStyle" data-setting="render">
+                            <option value="spruce" selected>🌲 Fichte Nordisch (Hell)</option>
+                            <option value="wood">🪵 Dunkle Eiche / Nussbaum</option>
+                            <option value="dark">⬛ Modern Dunkel</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Tafel-Deckkraft (<span id="opacityVal">100</span>%)</label>
+                        <input type="range" id="boxOpacity" min="0" max="100" value="100"
+                               data-setting="render" data-display="opacityVal">
+                    </div>
                 </div>
-                <div class="color-inline">
-                    <input type="color" id="strophenTextColor" value="#ffe082" data-setting="render" data-enables="useCustomTextColor">
-                    <label for="strophenTextColor">Strophen</label>
+
+                <!-- Farbe für Rahmen & Einschubleisten -->
+                <div class="border-custom-row section-divider">
+                    <div>
+                        <label for="borderMode">Rand & Leisten</label>
+                        <select id="borderMode" data-setting="render">
+                            <option value="style" selected>Stil-Standard</option>
+                            <option value="custom">Eigene Farben</option>
+                            <option value="wood">Aus Holzfarbe (auto)</option>
+                            <option value="texture">Holz-Textur</option>
+                        </select>
+                    </div>
+                    <div class="color-inline">
+                        <input type="color" id="customBorderColor" value="#8b5a2b" data-setting="render" data-enables="borderMode=custom|texture">
+                        <label for="customBorderColor">Außenrand</label>
+                    </div>
+                    <div class="color-inline">
+                        <input type="color" id="customInnerBorderColor" value="#4a2e14" data-setting="render" data-enables="borderMode=custom|texture">
+                        <label for="customInnerBorderColor">Zierlinie & Leisten</label>
+                    </div>
+                </div>
+                <div class="frame-tint-row">
+                    <label>Rand-Tönung bei Holz-Textur (<span id="frameTintVal" class="val-edit" title="Klicken für genauen Wert">50</span>%)</label>
+                    <input type="range" id="frameTextureTint" min="0" max="100" step="any" value="50"
+                           data-setting="render" data-display="frameTintVal" data-precise="Rand-Tönung"
+                           data-enables="borderMode=texture">
+                </div>
+
+                <!-- Größe, Position & Strophen-Schriftgröße -->
+                <div class="slider-grid section-divider">
+                    <div>
+                        <label>Tafel-Größe (<span id="scaleVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
+                        <input type="range" id="boardScale" min="30" max="120" step="any" value="100"
+                               data-setting="render" data-display="scaleVal" data-precise="Tafel-Größe">
+                    </div>
+                    <div>
+                        <label>Pos. X (<span id="posXVal">50</span>%)</label>
+                        <input type="range" id="boardPosX" min="0" max="100" value="50"
+                               data-setting="render" data-display="posXVal">
+                    </div>
+                    <div>
+                        <label>Pos. Y (<span id="posYVal">50</span>%)</label>
+                        <input type="range" id="boardPosY" min="0" max="100" value="50"
+                               data-setting="render" data-display="posYVal">
+                    </div>
+                    <div>
+                        <label>Strophen (<span id="strSizeVal">95</span>px)</label>
+                        <input type="range" id="strophenSize" min="65" max="140" value="95"
+                               data-setting="render" data-display="strSizeVal">
+                    </div>
+                </div>
+
+                <!-- Breite & Höhe der Tafel (bestimmen das Seitenverhältnis) -->
+                <div class="board-ratio-row">
+                    <div>
+                        <label>Breite (<span id="boardWidthVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
+                        <input type="range" id="boardWidth" min="40" max="120" step="any" value="100"
+                               data-setting="render" data-display="boardWidthVal" data-precise="Tafel-Breite">
+                    </div>
+                    <div>
+                        <label>Höhe (<span id="boardHeightVal" class="val-edit" title="Klicken für genauen Wert">100</span>%)</label>
+                        <input type="range" id="boardHeight" min="40" max="120" step="any" value="100"
+                               data-setting="render" data-display="boardHeightVal" data-precise="Tafel-Höhe">
+                    </div>
+                    <div class="board-ratio-info">
+                        <span>Verhältnis <b id="boardRatio">16:9</b></span>
+                        <button class="btn-small" id="resetRatioBtn" title="Breite & Höhe auf 100 % (16:9) zurücksetzen">↺ 16:9</button>
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="showStrPrefix" checked data-setting="render">
+                    <span>Präfix <b>„Str.“</b> vor den Strophen anzeigen (sonst nur Zahlen/Text)</span>
+                </label>
+
+                <!-- Schrift & Einschub-Karten -->
+                <div class="text-style-row section-divider">
+                    <div>
+                        <label for="textMode">Text-Darstellung</label>
+                        <select id="textMode" data-setting="render">
+                            <option value="plain" selected>✏️ Direkt auf der Tafel</option>
+                            <option value="cards">🃏 Einschub-Karten (ganze Nummer)</option>
+                            <option value="digitCards">🔢 Einschub-Karten (je Ziffer)</option>
+                        </select>
+                    </div>
+                    <div class="color-inline">
+                        <input type="color" id="cardColor" value="#f4f1e8" data-setting="render">
+                        <label for="cardColor">Kartenfarbe</label>
+                    </div>
+                </div>
+
+                <div class="settings-grid section-divider">
+                    <div>
+                        <label>Kartenhöhe (<span id="cardHeightVal" class="val-edit" title="Klicken für genauen Wert">65</span>% der Zeile)</label>
+                        <input type="range" id="cardHeight" min="30" max="100" step="any" value="65"
+                               data-setting="render" data-display="cardHeightVal" data-precise="Kartenhöhe">
+                    </div>
+                    <div>
+                        <label>Ziffern-Abstand (<span id="cardGapVal">11</span>px)</label>
+                        <input type="range" id="cardGap" min="0" max="40" value="11"
+                               data-setting="render" data-display="cardGapVal">
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" id="topDivider" checked data-setting="render">
+                    <span><b>Leiste über der ersten Reihe</b> (Einschubkante oben, damit auch die erste Reihe zwischen zwei Leisten hängt)</span>
+                </label>
+
+                <div class="border-custom-row section-divider">
+                    <label class="inline-check">
+                        <input type="checkbox" id="useCustomTextColor" data-setting="render">
+                        <b>Eigene Schriftfarbe:</b>
+                    </label>
+                    <div class="color-inline">
+                        <input type="color" id="numberTextColor" value="#ffffff" data-setting="render" data-enables="useCustomTextColor">
+                        <label for="numberTextColor">Liednummer</label>
+                    </div>
+                    <div class="color-inline">
+                        <input type="color" id="strophenTextColor" value="#ffe082" data-setting="render" data-enables="useCustomTextColor">
+                        <label for="strophenTextColor">Strophen</label>
+                    </div>
+                </div>
+            </details>
+
+            <details class="collapsible" data-persist-open="tafelTitleOpen">
+                <summary>🔤 Schrift & Liedtitel</summary>
+                <div class="settings-grid">
+                    <div>
+                        <label for="tafelFont">Schriftart der Tafel</label>
+                        <input type="text" id="tafelFont" list="fontList" value="Arial" data-setting="render" class="font-input">
+                    </div>
+                    <div>
+                        <label>Titel-Größe (<span id="titleSizeVal">55</span>px)</label>
+                        <input type="range" id="titleSize" min="30" max="100" value="55"
+                               data-setting="render" data-display="titleSizeVal">
+                    </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="showTitles" data-setting="render">
+                    <span><b>Liedtitel</b> auf der Tafel hinter den Strophen anzeigen</span>
+                </label>
+                <div class="backup-row">
+                    <span class="backup-label">Liedverzeichnis (CSV „Nummer;Titel“) – füllt den Titel beim Eintippen der Nummer: <b id="catalogInfo">leer</b></span>
+                    <input type="file" id="catalogInput" accept=".csv,.txt,text/csv,text/plain" hidden>
+                    <button class="btn-small" id="catalogImportBtn">📥 CSV laden</button>
+                    <button class="btn-small" id="catalogClearBtn">✕</button>
+                </div>
+            </details>
+
+            <div class="header-flex">
+                <h2>Lieder & Strophen <span class="muted">(Auto-Save)</span></h2>
+                <button class="btn-small" id="clearSongsBtn" title="Alle Lieder leeren">🗑️ Liste leeren</button>
+            </div>
+            <div class="song-head">
+                <span>Nr.</span><span>Farbe</span><span>Titel</span><span>Strophen</span><span title="Als Bauchbinde einblenden">📛</span><span></span>
+            </div>
+            <div class="song-list" id="songList"></div>
+            <button class="btn-add" id="addSongBtn">+ Weiteres Lied hinzufügen</button>
+
+            <div class="action-row">
+                <button class="btn-save" id="saveImageBtn">💾 Als PNG speichern</button>
+                <button class="btn-upload" id="uploadBtn">In ATEM Media Player laden</button>
+            </div>
+
+            <details class="collapsible" data-persist-open="tafelWindowOpen" open>
+                <summary>📺 Liedtafel-Fenster (Vollbild, z.B. TV im Raum)</summary>
+                <div class="output-row">
+                    <label class="inline-check">
+                        <input type="checkbox" id="enableFullscreenPreview">
+                        <span>🖥️ <b>Liedtafel-Fenster</b> anzeigen</span>
+                    </label>
+                    <select id="previewMonitor">
+                        <option value="auto">Automatisch (2. Monitor bevorzugt)</option>
+                    </select>
+                </div>
+                <div class="overlay-choice">
+                    <span class="overlay-choice-title">Diese Einblendungen <b>auch auf der Liedtafel</b> zeigen (sonst nur auf der Key-Ausgabe):</span>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowLowerThird" data-setting="gfx"> 📛 Bauchbinden</label>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowTicker" data-setting="gfx"> 📜 Ticker</label>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowTimer" data-setting="gfx"> ⏱️ Timer</label>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowLogos" data-setting="gfx"> 🔰 Logos</label>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowMessage" data-setting="gfx"> 💬 Nachrichten</label>
+                    <label class="inline-check"><input type="checkbox" id="tafelShowImage" data-setting="gfx"> 🖼️ Bilder</label>
+                </div>
+                <div class="hint">Die Auswahl gilt für das Liedtafel-Fenster (und die Browser-Quelle mit <code>?mode=tafel</code>). Das Bild für den <b>ATEM Media Player</b> und die PNG-Datei enthalten immer nur die Tafel – Einblendungen kommen dort über die Key-Ausgabe dazu.</div>
+            </details>
+        </section>
+
+        <!-- ===================== Bauchbinden ===================== -->
+        <section class="page" data-page="lowerthirds" hidden>
+            <div class="page-head">
+                <h2>📛 Bauchbinden</h2>
+                <span class="autohide-info" id="ltAutoHideInfo" hidden></span>
+                <button class="btn-small" id="ltHideBtn">■ Ausblenden</button>
+            </div>
+            <div class="settings-grid three">
+                <div>
+                    <label for="ltPosition">Position</label>
+                    <select id="ltPosition" data-setting="gfx">
+                        <option value="left" selected>Links</option>
+                        <option value="center">Mitte</option>
+                        <option value="right">Rechts</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Abstand unten (<span id="ltBottomVal">12</span>%)</label>
+                    <input type="range" id="ltBottom" min="2" max="60" value="12" data-setting="gfx" data-display="ltBottomVal">
                 </div>
             </div>
-        </details>
+            <div class="checkbox-row timer-autohide">
+                <label class="inline-check">
+                    <input type="checkbox" id="ltAutoHideOn" data-setting="store">
+                    <span>Automatisch ausblenden nach</span>
+                </label>
+                <input type="number" id="ltAutoHide" min="1" max="600" value="8" data-setting="store">
+                <span>Sekunden</span>
+                <label class="inline-check">
+                    <input type="checkbox" id="ltAutoHideSongs" checked data-setting="store">
+                    <span>auch Lied-Bauchbinden (📛 in der Liederliste)</span>
+                </label>
+            </div>
+            <div class="list-toolbar">
+                <h3>Einträge</h3>
+                <button class="btn-small" id="ltAddBtn">+ Bauchbinde</button>
+            </div>
+            <div class="cue-list" id="ltList"></div>
 
-        <!-- Liederliste -->
-        <div class="header-flex">
-            <h2>Lieder & Strophen (Auto-Save aktiv)</h2>
-            <button class="btn-small" id="clearSongsBtn" title="Alle Lieder leeren">🗑️ Liste leeren</button>
-        </div>
-        <div class="song-list" id="songList"></div>
-        <button class="btn-add" id="addSongBtn">+ Weiteres Lied hinzufügen</button>
+            <details class="collapsible" data-persist-open="ltSongOpen">
+                <summary>🎵 Vorlage für Lieder (Knopf 📛 in der Liederliste)</summary>
+                <div class="settings-grid">
+                    <div>
+                        <label for="ltSongLine1">Zeile 1</label>
+                        <input type="text" id="ltSongLine1" value="{titel}" data-setting="gfx">
+                    </div>
+                    <div>
+                        <label for="ltSongLine2">Zeile 2</label>
+                        <input type="text" id="ltSongLine2" value="Lied {nr} · Strophe {str}" data-setting="gfx">
+                    </div>
+                </div>
+                <div class="hint">Platzhalter: <code>{nr}</code>, <code>{titel}</code>, <code>{str}</code>. Durch „·“ getrennte Teile mit leerem Platzhalter fallen weg (ohne Strophen also nur „Lied 104“). Ist Zeile 1 leer, rutscht Zeile 2 nach oben.</div>
+            </details>
+        </section>
 
-        <!-- ATEM- & Monitor-Einstellungen -->
-        <details class="collapsible advanced-settings" data-persist-open="advancedSettingsOpen">
-            <summary>⚙️ Erweitert (ATEM- & Monitor-Einstellungen)</summary>
+        <!-- ===================== Ticker ===================== -->
+        <section class="page" data-page="ticker" hidden>
+            <div class="page-head">
+                <h2>📜 Ticker / Laufschrift</h2>
+                <button class="btn-live" id="tkLiveBtn">▶ Einblenden</button>
+            </div>
+            <div class="settings-grid three">
+                <div>
+                    <label for="tkLabel">Titel-Feld (leer = ohne)</label>
+                    <input type="text" id="tkLabel" value="Aktuell" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tkMode">Darstellung</label>
+                    <select id="tkMode" data-setting="gfx">
+                        <option value="scroll" selected>Laufschrift</option>
+                        <option value="flip">Nacheinander einblenden</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="tkPosition">Position</label>
+                    <select id="tkPosition" data-setting="gfx">
+                        <option value="bottom" selected>Unten</option>
+                        <option value="top">Oben</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Geschwindigkeit (<span id="tkSpeedVal">120</span> px/s)</label>
+                    <input type="range" id="tkSpeed" min="30" max="400" value="120" data-setting="gfx" data-display="tkSpeedVal">
+                </div>
+                <div>
+                    <label for="tkFlipSeconds">Wechsel alle (s)</label>
+                    <input type="number" id="tkFlipSeconds" min="2" max="120" value="6" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tkSeparator">Trenner</label>
+                    <select id="tkSeparator" data-setting="gfx">
+                        <option value="dot" selected>•</option>
+                        <option value="plus">+++</option>
+                        <option value="bar">|</option>
+                        <option value="dash">—</option>
+                        <option value="none">(Abstand)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="list-toolbar">
+                <h3>Meldungen <span class="muted">(Haken = wird angezeigt)</span></h3>
+                <button class="btn-small" id="tkAddBtn">+ Meldung</button>
+            </div>
+            <div class="cue-list" id="tkList"></div>
+        </section>
+
+        <!-- ===================== Timer ===================== -->
+        <section class="page" data-page="timer" hidden>
+            <div class="page-head">
+                <h2>⏱️ Timer & Uhr</h2>
+                <button class="btn-live" id="tmLiveBtn">▶ Einblenden</button>
+            </div>
+            <div class="timer-display" id="tmDisplay">0:00</div>
+            <div class="timer-buttons">
+                <button class="btn-ok" id="tmStartBtn">▶ Start</button>
+                <button class="btn-small" id="tmPauseBtn">⏸ Pause</button>
+                <button class="btn-small" id="tmResetBtn">↺ Zurücksetzen</button>
+            </div>
+            <div class="settings-grid three">
+                <div>
+                    <label for="tmMode">Art</label>
+                    <select id="tmMode" data-setting="gfx">
+                        <option value="countdown" selected>Countdown</option>
+                        <option value="countup">Stoppuhr (hochzählen)</option>
+                        <option value="until">Countdown bis Uhrzeit</option>
+                        <option value="clock">Uhrzeit</option>
+                    </select>
+                </div>
+                <div class="timer-duration">
+                    <div>
+                        <label for="tmMinutes">Minuten</label>
+                        <input type="number" id="tmMinutes" min="0" max="999" value="5" data-setting="gfx">
+                    </div>
+                    <div>
+                        <label for="tmSeconds">Sekunden</label>
+                        <input type="number" id="tmSeconds" min="0" max="59" value="0" data-setting="gfx">
+                    </div>
+                </div>
+                <div>
+                    <label for="tmTarget">Zielzeit (bis Uhrzeit)</label>
+                    <input type="time" id="tmTarget" value="10:00" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tmLabel">Beschriftung</label>
+                    <input type="text" id="tmLabel" value="Der Gottesdienst beginnt in" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tmEndText">Text bei 0 (leer = 0:00)</label>
+                    <input type="text" id="tmEndText" value="" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tmWarn">Warnfarbe ab (s Rest)</label>
+                    <input type="number" id="tmWarn" min="0" max="3600" value="60" data-setting="gfx">
+                </div>
+                <div>
+                    <label for="tmPosition">Position</label>
+                    <select id="tmPosition" data-setting="gfx" class="corner-select">
+                        <option value="tl">Oben links</option>
+                        <option value="tc">Oben Mitte</option>
+                        <option value="tr">Oben rechts</option>
+                        <option value="l">Mitte links</option>
+                        <option value="c" selected>Mitte</option>
+                        <option value="r">Mitte rechts</option>
+                        <option value="bl">Unten links</option>
+                        <option value="bc">Unten Mitte</option>
+                        <option value="br">Unten rechts</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Größe (<span id="tmSizeVal">100</span>%)</label>
+                    <input type="range" id="tmSize" min="30" max="300" value="100" data-setting="gfx" data-display="tmSizeVal">
+                </div>
+            </div>
+            <label class="checkbox-row">
+                <input type="checkbox" id="tmShowSeconds" checked data-setting="gfx">
+                <span>Uhrzeit mit Sekunden</span>
+            </label>
+            <h3>Automatik</h3>
+            <label class="checkbox-row">
+                <input type="checkbox" id="tmAutoStart" checked data-setting="store">
+                <span>Beim Einblenden automatisch starten <span class="muted">(abgelaufener Countdown beginnt von vorne)</span></span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" id="tmAutoShow" checked data-setting="store">
+                <span>Beim Start automatisch einblenden</span>
+            </label>
+            <div class="checkbox-row timer-autohide">
+                <label class="inline-check">
+                    <input type="checkbox" id="tmHideOnEnd" data-setting="store">
+                    <span>Nach Ablauf ausblenden, nach</span>
+                </label>
+                <input type="number" id="tmHideDelay" min="0" max="600" value="5" data-setting="store">
+                <span>Sekunden <span class="muted">(nur Countdown und „bis Uhrzeit“)</span></span>
+            </div>
+        </section>
+
+        <!-- ===================== Logos ===================== -->
+        <section class="page" data-page="logos" hidden>
+            <div class="page-head">
+                <h2>🔰 Logos</h2>
+                <div>
+                    <input type="file" id="logoInput" accept="image/*" multiple hidden>
+                    <button class="btn-small" id="logoAddBtn">+ Logo-Datei hinzufügen</button>
+                </div>
+            </div>
+            <div class="hint">Logos bleiben eingeblendet, bis du sie ausschaltest – auch nach einem Neustart. PNG mit transparentem Hintergrund oder SVG eignen sich am besten.</div>
+            <div class="cue-list" id="logoList"></div>
+        </section>
+
+        <!-- ===================== Nachrichten ===================== -->
+        <section class="page" data-page="messages" hidden>
+            <div class="page-head">
+                <h2>💬 Nachrichten</h2>
+                <button class="btn-small" id="msHideBtn">■ Ausblenden</button>
+            </div>
+            <div class="settings-grid three">
+                <div>
+                    <label for="msPosition">Position</label>
+                    <select id="msPosition" data-setting="gfx">
+                        <option value="center" selected>Mitte</option>
+                        <option value="top">Oben</option>
+                        <option value="bottom">Unten</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Schriftgröße (<span id="msSizeVal">100</span>%)</label>
+                    <input type="range" id="msSize" min="40" max="250" value="100" data-setting="gfx" data-display="msSizeVal">
+                </div>
+                <div>
+                    <label>Breite (<span id="msWidthVal">70</span>%)</label>
+                    <input type="range" id="msWidth" min="20" max="100" value="70" data-setting="gfx" data-display="msWidthVal">
+                </div>
+            </div>
+            <div class="list-toolbar">
+                <h3>Einträge</h3>
+                <button class="btn-small" id="msAddBtn">+ Nachricht</button>
+            </div>
+            <div class="cue-list" id="msList"></div>
+        </section>
+
+        <!-- ===================== Bilder ===================== -->
+        <section class="page" data-page="images" hidden>
+            <div class="page-head">
+                <h2>🖼️ Bilder</h2>
+                <div>
+                    <input type="file" id="imgInput" accept="image/*" multiple hidden>
+                    <button class="btn-small" id="imgAddBtn">+ Bilder hinzufügen</button>
+                    <button class="btn-small" id="imgHideBtn">■ Ausblenden</button>
+                </div>
+            </div>
+            <div class="settings-grid three">
+                <div>
+                    <label for="imgMode">Darstellung</label>
+                    <select id="imgMode" data-setting="gfx">
+                        <option value="fullscreen" selected>Vollbild (ganze Fläche)</option>
+                        <option value="window">Fenster</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="imgFit">Einpassen</label>
+                    <select id="imgFit" data-setting="gfx">
+                        <option value="cover" selected>Füllen (beschneiden)</option>
+                        <option value="contain">Ganz zeigen</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Fenster-Breite (<span id="imgWidthVal">40</span>%)</label>
+                    <input type="range" id="imgWidth" min="5" max="100" value="40" data-setting="gfx" data-display="imgWidthVal">
+                </div>
+                <div>
+                    <label>Fenster X (<span id="imgXVal">50</span>%)</label>
+                    <input type="range" id="imgX" min="0" max="100" value="50" data-setting="gfx" data-display="imgXVal">
+                </div>
+                <div>
+                    <label>Fenster Y (<span id="imgYVal">50</span>%)</label>
+                    <input type="range" id="imgY" min="0" max="100" value="50" data-setting="gfx" data-display="imgYVal">
+                </div>
+            </div>
+            <div class="hint">Ein Bild über die ganze Fläche, das dauerhaft <i>unter</i> allem liegt (z.B. zum Darauf-Keyen), stellst du unter <b>🔑 Key-Ausgabe → Hintergrund</b> ein.</div>
+            <div class="image-grid" id="imgList"></div>
+        </section>
+
+        <!-- ===================== Design ===================== -->
+        <section class="page" data-page="design" hidden>
+            <div class="page-head">
+                <h2>🎨 Design</h2>
+            </div>
+
+            <div class="theme-presets">
+                <div>
+                    <label for="themePreset">Vorlage</label>
+                    <select id="themePreset"></select>
+                </div>
+                <button class="btn-small" id="themeLoadBtn">Laden</button>
+                <button class="btn-small" id="themeDeleteBtn">🗑️</button>
+                <div>
+                    <label for="themeName">Aktuelles Design speichern als</label>
+                    <input type="text" id="themeName" placeholder="Name, z.B. Ostern">
+                </div>
+                <button class="btn-small" id="themeSaveBtn">💾 Speichern</button>
+                <input type="file" id="themeInput" accept=".json,application/json" hidden>
+                <button class="btn-small" id="themeExportBtn" title="Aktuelles Design als Datei">📤</button>
+                <button class="btn-small" id="themeImportBtn" title="Design aus Datei laden">📥</button>
+            </div>
+
+            <h3 class="section-title">Schrift</h3>
+            <div class="settings-grid three">
+                <div>
+                    <label for="thFont">Hauptschrift</label>
+                    <input type="text" id="thFont" list="fontList" value="Segoe UI" data-setting="gfx" class="font-input">
+                </div>
+                <div>
+                    <label for="thFont2">Zweite Schrift (Zeile 2, Texte)</label>
+                    <input type="text" id="thFont2" list="fontList" value="Segoe UI" data-setting="gfx" class="font-input">
+                </div>
+                <div>
+                    <label for="thFontWeight">Stärke Hauptschrift</label>
+                    <select id="thFontWeight" data-setting="gfx">
+                        <option value="400">Normal</option>
+                        <option value="600">Halbfett</option>
+                        <option value="700" selected>Fett</option>
+                        <option value="900">Extra fett</option>
+                    </select>
+                </div>
+            </div>
+            <div class="font-library">
+                <input type="file" id="fontInput" accept=".ttf,.otf,.woff,.woff2" multiple hidden>
+                <button class="btn-small" id="fontAddBtn">+ Schriftdatei importieren (TTF/OTF/WOFF)</button>
+                <button class="btn-small" id="fontSystemBtn">🔎 Installierte Schriften laden</button>
+                <div class="chip-list" id="fontList-chips"></div>
+            </div>
+            <datalist id="fontList"></datalist>
+
+            <h3 class="section-title">Farben & Form</h3>
+            <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thAccent" value="#0288d1" data-setting="gfx"><label for="thAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thBox" value="#101820" data-setting="gfx"><label for="thBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thBoxOpacityVal">
+                </div>
+                <div class="color-inline"><input type="color" id="thText" value="#ffffff" data-setting="gfx"><label for="thText">Text</label></div>
+                <div class="color-inline"><input type="color" id="thText2" value="#d6e4ee" data-setting="gfx"><label for="thText2">Text Zeile 2</label></div>
+                <div>
+                    <label>Ecken-Rundung (<span id="thRadiusVal">6</span>px)</label>
+                    <input type="range" id="thRadius" min="0" max="40" value="6" data-setting="gfx" data-display="thRadiusVal">
+                </div>
+                <div>
+                    <label>Größe aller Grafiken (<span id="thScaleVal">100</span>%)</label>
+                    <input type="range" id="thScale" min="50" max="200" value="100" data-setting="gfx" data-display="thScaleVal">
+                </div>
+                <div>
+                    <label>Rand / Sicherheitsabstand (<span id="thMarginVal">5</span>%)</label>
+                    <input type="range" id="thMargin" min="0" max="15" step="0.5" value="5" data-setting="gfx" data-display="thMarginVal">
+                </div>
+                <label class="inline-check">
+                    <input type="checkbox" id="thShadow" checked data-setting="gfx">
+                    <span>Schatten</span>
+                </label>
+            </div>
+
+            <h3 class="section-title">Animation</h3>
+            <div class="settings-grid three">
+                <div>
+                    <label for="thAnimType">Standard-Animation</label>
+                    <select id="thAnimType" data-setting="gfx">
+                        <option value="slide" selected>Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Dauer (<span id="thAnimMsVal">500</span> ms)</label>
+                    <input type="range" id="thAnimMs" min="0" max="2000" step="50" value="500" data-setting="gfx" data-display="thAnimMsVal">
+                </div>
+            </div>
+
+            <h3 class="section-title">Einblendungen <span class="muted">(Stil, Animation und auf Wunsch eigene Farben je Art)</span></h3>
+            <details class="collapsible overlay-design" data-persist-open="designLtOpen">
+                <summary>📛 Bauchbinden</summary>
+                <div class="settings-grid three">
+                <div>
+                    <label for="thLtStyle">Stil</label>
+                    <select id="thLtStyle" data-setting="gfx">
+                        <option value="bar" selected>Box mit Farbkante</option>
+                        <option value="box">Nur Box</option>
+                        <option value="split">Zweifarbig</option>
+                        <option value="line">Unterstrichen</option>
+                        <option value="plain">Nur Text</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thLtAnim">Animation</label>
+                    <select id="thLtAnim" data-setting="gfx">
+                        <option value="" selected>Wie oben (Standard)</option>
+                        <option value="slide">Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thLtLogo">Logo in der Bauchbinde</label>
+                    <select id="thLtLogo" data-setting="gfx" data-asset-select="image"></select>
+                </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="thLtCustom" data-setting="gfx">
+                    <span><b>Eigene Farben & Schrift</b> statt der allgemeinen Farben oben</span>
+                </label>
+                <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thLtAccent" value="#0288d1" data-setting="gfx" data-enables="thLtCustom"><label for="thLtAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thLtBox" value="#101820" data-setting="gfx" data-enables="thLtCustom"><label for="thLtBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thLtBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thLtBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thLtBoxOpacityVal" data-enables="thLtCustom">
+                </div>
+                <div class="color-inline"><input type="color" id="thLtText" value="#ffffff" data-setting="gfx" data-enables="thLtCustom"><label for="thLtText">Text</label></div>
+                <div class="color-inline"><input type="color" id="thLtText2" value="#d6e4ee" data-setting="gfx" data-enables="thLtCustom"><label for="thLtText2">Text Zeile 2</label></div>
+                <div>
+                    <label for="thLtFont">Schrift (leer = Hauptschrift)</label>
+                    <input type="text" id="thLtFont" list="fontList" value="" data-setting="gfx" class="font-input" data-enables="thLtCustom">
+                </div>
+                </div>
+            </details>
+            <details class="collapsible overlay-design" data-persist-open="designTkOpen">
+                <summary>📜 Ticker</summary>
+                <div class="settings-grid three">
+                <div>
+                    <label for="thTkStyle">Stil</label>
+                    <select id="thTkStyle" data-setting="gfx">
+                        <option value="bar" selected>Box mit Farbfeld</option>
+                        <option value="box">Nur Box</option>
+                        <option value="line">Box mit Farbkante</option>
+                        <option value="float">Schwebend (abgerundet)</option>
+                        <option value="plain">Nur Text</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thTkAnim">Animation</label>
+                    <select id="thTkAnim" data-setting="gfx">
+                        <option value="" selected>Wie oben (Standard)</option>
+                        <option value="slide">Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thTkLogo">Logo im Ticker-Feld</label>
+                    <select id="thTkLogo" data-setting="gfx" data-asset-select="image"></select>
+                </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="thTkCustom" data-setting="gfx">
+                    <span><b>Eigene Farben & Schrift</b> statt der allgemeinen Farben oben</span>
+                </label>
+                <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thTkAccent" value="#0288d1" data-setting="gfx" data-enables="thTkCustom"><label for="thTkAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thTkBox" value="#101820" data-setting="gfx" data-enables="thTkCustom"><label for="thTkBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thTkBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thTkBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thTkBoxOpacityVal" data-enables="thTkCustom">
+                </div>
+                <div class="color-inline"><input type="color" id="thTkText" value="#ffffff" data-setting="gfx" data-enables="thTkCustom"><label for="thTkText">Text</label></div>
+                <div class="color-inline"><input type="color" id="thTkText2" value="#d6e4ee" data-setting="gfx" data-enables="thTkCustom"><label for="thTkText2">Text Zeile 2</label></div>
+                <div>
+                    <label for="thTkFont">Schrift (leer = Hauptschrift)</label>
+                    <input type="text" id="thTkFont" list="fontList" value="" data-setting="gfx" class="font-input" data-enables="thTkCustom">
+                </div>
+                </div>
+            </details>
+            <details class="collapsible overlay-design" data-persist-open="designTmOpen">
+                <summary>⏱️ Timer</summary>
+                <div class="settings-grid three">
+                <div>
+                    <label for="thTmStyle">Stil</label>
+                    <select id="thTmStyle" data-setting="gfx">
+                        <option value="box" selected>Box mit Farbkante</option>
+                        <option value="boxonly">Nur Box</option>
+                        <option value="split">Zweifarbig</option>
+                        <option value="line">Unterstrichen</option>
+                        <option value="plain">Nur Text</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thTmAnim">Animation</label>
+                    <select id="thTmAnim" data-setting="gfx">
+                        <option value="" selected>Wie oben (Standard)</option>
+                        <option value="slide">Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="thTmCustom" data-setting="gfx">
+                    <span><b>Eigene Farben & Schrift</b> statt der allgemeinen Farben oben</span>
+                </label>
+                <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thTmAccent" value="#0288d1" data-setting="gfx" data-enables="thTmCustom"><label for="thTmAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thTmBox" value="#101820" data-setting="gfx" data-enables="thTmCustom"><label for="thTmBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thTmBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thTmBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thTmBoxOpacityVal" data-enables="thTmCustom">
+                </div>
+                <div class="color-inline"><input type="color" id="thTmText" value="#ffffff" data-setting="gfx" data-enables="thTmCustom"><label for="thTmText">Text</label></div>
+                <div class="color-inline"><input type="color" id="thTmText2" value="#d6e4ee" data-setting="gfx" data-enables="thTmCustom"><label for="thTmText2">Text Zeile 2</label></div>
+                <div>
+                    <label for="thTmFont">Schrift (leer = Hauptschrift)</label>
+                    <input type="text" id="thTmFont" list="fontList" value="" data-setting="gfx" class="font-input" data-enables="thTmCustom">
+                </div>
+                </div>
+            </details>
+            <details class="collapsible overlay-design" data-persist-open="designMsOpen">
+                <summary>💬 Nachrichten</summary>
+                <div class="settings-grid three">
+                <div>
+                    <label for="thMsStyle">Stil</label>
+                    <select id="thMsStyle" data-setting="gfx">
+                        <option value="bar" selected>Box mit Farbkante</option>
+                        <option value="box">Nur Box</option>
+                        <option value="split">Zweifarbig</option>
+                        <option value="line">Unterstrichen</option>
+                        <option value="plain">Nur Text</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thMsAnim">Animation</label>
+                    <select id="thMsAnim" data-setting="gfx">
+                        <option value="" selected>Wie oben (Standard)</option>
+                        <option value="slide">Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thMsLogo">Logo über der Nachricht</label>
+                    <select id="thMsLogo" data-setting="gfx" data-asset-select="image"></select>
+                </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="thMsCustom" data-setting="gfx">
+                    <span><b>Eigene Farben & Schrift</b> statt der allgemeinen Farben oben</span>
+                </label>
+                <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thMsAccent" value="#0288d1" data-setting="gfx" data-enables="thMsCustom"><label for="thMsAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thMsBox" value="#101820" data-setting="gfx" data-enables="thMsCustom"><label for="thMsBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thMsBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thMsBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thMsBoxOpacityVal" data-enables="thMsCustom">
+                </div>
+                <div class="color-inline"><input type="color" id="thMsText" value="#ffffff" data-setting="gfx" data-enables="thMsCustom"><label for="thMsText">Text</label></div>
+                <div class="color-inline"><input type="color" id="thMsText2" value="#d6e4ee" data-setting="gfx" data-enables="thMsCustom"><label for="thMsText2">Text Zeile 2</label></div>
+                <div>
+                    <label for="thMsFont">Schrift (leer = Hauptschrift)</label>
+                    <input type="text" id="thMsFont" list="fontList" value="" data-setting="gfx" class="font-input" data-enables="thMsCustom">
+                </div>
+                </div>
+            </details>
+            <details class="collapsible overlay-design" data-persist-open="designImgOpen">
+                <summary>🖼️ Bilder (im Fenster)</summary>
+                <div class="settings-grid three">
+                <div>
+                    <label for="thImgStyle">Stil</label>
+                    <select id="thImgStyle" data-setting="gfx">
+                        <option value="plain" selected>Ohne Rahmen</option>
+                        <option value="shadow">Abgerundet mit Schatten</option>
+                        <option value="frame">Rahmen in Akzentfarbe</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="thImgAnim">Animation</label>
+                    <select id="thImgAnim" data-setting="gfx">
+                        <option value="" selected>Wie oben (Standard)</option>
+                        <option value="slide">Hereingleiten</option>
+                        <option value="fade">Überblenden</option>
+                        <option value="wipe">Wischen</option>
+                        <option value="none">Ohne (sofort)</option>
+                    </select>
+                </div>
+                </div>
+                <label class="checkbox-row">
+                    <input type="checkbox" id="thImgCustom" data-setting="gfx">
+                    <span><b>Eigene Farben</b> statt der allgemeinen Farben oben</span>
+                </label>
+                <div class="settings-grid three">
+                <div class="color-inline"><input type="color" id="thImgAccent" value="#0288d1" data-setting="gfx" data-enables="thImgCustom"><label for="thImgAccent">Akzent</label></div>
+                <div class="color-inline"><input type="color" id="thImgBox" value="#101820" data-setting="gfx" data-enables="thImgCustom"><label for="thImgBox">Box</label></div>
+                <div>
+                    <label>Box-Deckkraft (<span id="thImgBoxOpacityVal">80</span>%)</label>
+                    <input type="range" id="thImgBoxOpacity" min="0" max="100" value="80" data-setting="gfx" data-display="thImgBoxOpacityVal" data-enables="thImgCustom">
+                </div>
+                </div>
+            </details>
+        </section>
+
+        <!-- ===================== Ausgabe ===================== -->
+        <section class="page" data-page="output" hidden>
+            <div class="page-head">
+                <h2>🔑 Key-Ausgabe (Einblendungen)</h2>
+            </div>
+            <div class="hint">Hier laufen <b>nur die Einblendungen</b> – ohne Liedtafel. Damit lassen sich Bauchbinden, Ticker, Timer, Logos, Nachrichten und Bilder z.B. im ATEM oder in OBS über das Kamerabild des Livestreams legen. Die Liedtafel hat ihr eigenes Fenster unter <b>🎵 Liedtafel</b>.</div>
+
+            <h3 class="section-title">Hintergrund</h3>
+            <div class="settings-grid three">
+                <div>
+                    <label for="bgKeyMode">Hintergrundfarbe</label>
+                    <select id="bgKeyMode" data-setting="gfx">
+                        <option value="transparent">Transparent (Browser-Quelle)</option>
+                        <option value="black" selected>Schwarz</option>
+                        <option value="green">Chroma-Grün (#00F900)</option>
+                        <option value="blue">Chroma-Blau</option>
+                        <option value="color">Eigene Farbe</option>
+                    </select>
+                </div>
+                <div class="color-inline">
+                    <input type="color" id="bgKeyColor" value="#00f900" data-setting="gfx" data-enables="bgKeyMode=color">
+                    <label for="bgKeyColor">Eigene Farbe</label>
+                </div>
+                <button class="btn-chroma" id="chromaGreenBtn" title="Hintergrund der Key-Ausgabe auf Chroma-Grün #00F900 setzen – und auf Wunsch den Upstream-Key am ATEM">🟩 Key auf Chroma-Grün</button>
+                <div>
+                    <label for="bgImage">Vollbild-Hintergrundbild</label>
+                    <select id="bgImage" data-setting="gfx" data-asset-select="image"></select>
+                </div>
+                <div>
+                    <label for="bgImageFit">Einpassen</label>
+                    <select id="bgImageFit" data-setting="gfx">
+                        <option value="cover" selected>Füllen (beschneiden)</option>
+                        <option value="contain">Ganz zeigen</option>
+                    </select>
+                </div>
+            </div>
+            <div class="hint">Bilder für die Auswahl kommen aus <b>🖼️ Bilder</b>. Das Hintergrundbild liegt unter allen anderen Ebenen und füllt die ganze Fläche.</div>
+
+            <div class="atem-key-row">
+                <label class="inline-check">
+                    <input type="checkbox" id="chromaApplyAtem" checked data-setting="store">
+                    <span>🟩-Knopf stellt auch den <b>ATEM</b> ein:</span>
+                </label>
+                <select id="atemKeyer" data-setting="store">
+                    <option value="0" selected>Upstream-Key 1</option>
+                    <option value="1">Upstream-Key 2</option>
+                    <option value="2">Upstream-Key 3</option>
+                    <option value="3">Upstream-Key 4</option>
+                </select>
+                <span class="hint">auf Chroma mit Key-Farbe #00F900 – der HDMI-Eingang (Fill-Quelle), Toleranzen und „On Air“ bleiben, wie sie am ATEM eingestellt sind.</span>
+            </div>
+
+            <h3 class="section-title">Ausgabefenster (Vollbild auf einem Monitor / HDMI)</h3>
+            <div class="output-row">
+                <label class="inline-check">
+                    <input type="checkbox" id="enableFillOutput">
+                    <span>🖥️ <b>Fill</b> (Einblendungen in Farbe)</span>
+                </label>
+                <select id="fillMonitor">
+                    <option value="auto">Automatisch (2. Monitor bevorzugt)</option>
+                </select>
+            </div>
+            <div class="output-row">
+                <label class="inline-check">
+                    <input type="checkbox" id="enableKeyOutput">
+                    <span>🔲 <b>Key</b> (Maske weiß/schwarz)</span>
+                </label>
+                <select id="keyMonitor">
+                    <option value="auto">Automatisch (2. Monitor bevorzugt)</option>
+                </select>
+            </div>
+            <div class="hint">Fill + Key auf zwei Ausgängen ergeben am ATEM-Downstream-Keyer einen sauberen Linear-Key. Mit nur einem Ausgang: <b>🟩 Key auf Chroma-Grün</b> klicken (#00F900) und im ATEM per Chroma-Key freistellen.</div>
+
+            <h3 class="section-title">Browser-Quelle (OBS, vMix, Browser)</h3>
+            <div class="tally-row">
+                <label class="inline-check">
+                    <input type="checkbox" id="gfxServerEnabled" data-setting="store">
+                    <span>🌐 <b>Grafik-Webserver</b> aktivieren</span>
+                </label>
+                <div class="tally-port">
+                    <label for="gfxServerPort">Port</label>
+                    <input type="number" id="gfxServerPort" value="8091" min="1025" max="65535" data-setting="store">
+                </div>
+                <button class="btn-small" id="gfxOpenBtn" disabled>Fill öffnen</button>
+                <button class="btn-small" id="gfxOpenKeyBtn" disabled>Key öffnen</button>
+            </div>
+            <div id="gfxServerStatus" class="tally-status">Aus</div>
+            <div id="gfxServerUrls" class="tally-urls"></div>
+            <div class="hint">In OBS als „Browser“-Quelle mit 1920×1080 hinzufügen. Bei Hintergrund „Transparent“ sind die Einblendungen freigestellt. Für das Key-Signal <code>?mode=key</code> an die Adresse anhängen, für die Liedtafel <code>?mode=tafel</code>.</div>
+        </section>
+
+        <!-- ===================== Einstellungen ===================== -->
+        <section class="page" data-page="settings" hidden>
+            <div class="page-head">
+                <h2>⚙️ Einstellungen</h2>
+            </div>
             <div class="settings-grid">
                 <div>
                     <label for="atemIp">ATEM IP-Adresse</label>
@@ -292,20 +1069,6 @@
                     </select>
                 </div>
             </div>
-
-            <div class="fullscreen-settings-row">
-                <label class="inline-check">
-                    <input type="checkbox" id="enableFullscreenPreview">
-                    <span>🖥️ <b>Vollbild-Vorschau</b> aktivieren</span>
-                </label>
-                <div>
-                    <label for="previewMonitor">Ziel-Monitor für Vollbild</label>
-                    <select id="previewMonitor">
-                        <option value="auto">Automatisch (2. Monitor bevorzugt)</option>
-                    </select>
-                </div>
-            </div>
-
             <!-- Tally-Licht: Website mit Programm/Vorschau aller ATEM-Eingänge -->
             <div class="tally-settings">
                 <div class="tally-row">
@@ -326,7 +1089,7 @@
             <!-- Sicherung: alle Einstellungen, Lieder und beide Bilder als JSON -->
             <input type="file" id="backupInput" accept=".json,application/json" hidden>
             <div class="backup-row">
-                <span class="backup-label">Einstellungen, Lieder & Bilder als JSON:</span>
+                <span class="backup-label">Sicherung: Einstellungen, Lieder, Grafiken, Bilder & Schriften als JSON:</span>
                 <button class="btn-small" id="exportBackupBtn">📤 Exportieren</button>
                 <button class="btn-small" id="importBackupBtn">📥 Importieren</button>
             </div>
@@ -336,24 +1099,26 @@
                 <span class="backup-label"><span id="appVersion">Version</span> · <span id="updateCheckInfo" class="update-check-info"></span></span>
                 <button class="btn-small" id="checkUpdateBtn">🔄 Nach Updates suchen</button>
             </div>
-        </details>
+        </section>
 
-        <!-- Aktionen -->
-        <div class="action-row">
-            <button class="btn-save" id="saveImageBtn">💾 Als PNG speichern</button>
-            <button class="btn-upload" id="uploadBtn">In ATEM Media Player laden</button>
-        </div>
         <div id="status"></div>
-    </div>
+    </main>
 
-    <!-- Rechte Live-Vorschau -->
-    <div class="panel preview-container">
+    <!-- Rechte Vorschau: Liedtafel (Canvas) oder komplettes Programmbild -->
+    <aside class="panel preview-container">
         <div class="header-flex preview-header">
-            <h2>Live-Vorschau (16:9)</h2>
-            <button class="btn-small" id="toggleFullscreenBtn">🖥️ Vollbild-Fenster ein/aus</button>
+            <div class="view-switch">
+                <button class="btn-small" data-view="tafel" title="Liedtafel-Fenster (Tafel plus ausgewählte Einblendungen)">🎵 Liedtafel</button>
+                <button class="btn-small" data-view="key" title="Key-Ausgabe: nur die Einblendungen">🔑 Einblendungen</button>
+            </div>
+            <button class="btn-small" id="toggleFullscreenBtn">🖥️ Liedtafel-Fenster ein/aus</button>
         </div>
-        <canvas id="tafelCanvas" width="1920" height="1080"></canvas>
-    </div>
+        <!-- Zeichenfläche der Tafel (Quelle für ATEM, PNG und Liedtafel-Fenster), angezeigt wird die Vorschau darunter -->
+        <canvas id="tafelCanvas" width="1920" height="1080" hidden></canvas>
+        <div id="tafelPreview" class="program-preview"></div>
+        <div id="keyPreview" class="program-preview" hidden></div>
+        <div class="onair-list" id="onairList"></div>
+    </aside>
 
     <!-- Dialog für genaue (Komma-)Werte -->
     <div class="modal-overlay" id="valueModal">
@@ -371,8 +1136,8 @@
     <!-- QR-Code einer Tally-Adresse zum Abscannen mit Handy/Tablet -->
     <div class="modal-overlay" id="qrModal">
         <div class="modal-box qr-box">
-            <h3>📱 Tally-Licht auf Handy/Tablet öffnen</h3>
-            <img id="qrImage" class="qr-image" alt="QR-Code der Tally-Adresse">
+            <h3 id="qrTitle">📱 Tally-Licht auf Handy/Tablet öffnen</h3>
+            <img id="qrImage" class="qr-image" alt="QR-Code der Adresse">
             <code id="qrUrl" class="qr-url"></code>
             <div class="modal-hint">Mit der Kamera-App scannen. Das Gerät muss im selben Netzwerk/WLAN sein.</div>
             <div class="modal-buttons">
