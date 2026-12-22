@@ -48,6 +48,33 @@ describe('Backup-Prüfung (Import)', () => {
         assert.throws(() => validate(backup({ images: { texture: 42 } })), /texture/);
     });
 
+    test('Sicherungen der Version 1 (ohne Grafiken) bleiben lesbar', () => {
+        assert.equal(FORMAT_VERSION, 2);
+        assert.doesNotThrow(() => validate(backup({ formatVersion: 1 })));
+    });
+
+    test('akzeptiert Grafiken, Liedverzeichnis und Bilder/Schriften', () => {
+        assert.doesNotThrow(() => validate(backup({
+            graphics: { lowerThirds: [] },
+            songCatalog: { 104: { nr: '104', title: 'Lobe den Herren' } },
+            assets: [
+                { id: 'abcdefabcdefabcd', kind: 'image', name: 'Logo', ext: 'png', data: 'iVBORw0KGgo=' },
+                { id: '0123456789abcdef', kind: 'font', name: 'Schrift', ext: 'woff2', data: '' }
+            ]
+        })));
+    });
+
+    test('lehnt ungültige Bilder/Schriften ab, bevor etwas übernommen wird', () => {
+        const asset = { id: 'abcdefabcdefabcd', kind: 'image', name: 'Logo', ext: 'png', data: 'iVBORw0KGgo=' };
+        assert.throws(() => validate(backup({ assets: 'x' })), /Ungültige Liste/);
+        assert.throws(() => validate(backup({ assets: [{ ...asset, id: '../x' }] })), /Eintrag 1/);
+        assert.throws(() => validate(backup({ assets: [asset, { ...asset, kind: 'video' }] })), /Eintrag 2/);
+        assert.throws(() => validate(backup({ assets: [{ ...asset, ext: '../png' }] })), /Eintrag 1/);
+        assert.throws(() => validate(backup({ assets: [{ ...asset, data: '<script>' }] })), /Eintrag 1/);
+        assert.throws(() => validate(backup({ graphics: 'kaputt' })), /Grafik/);
+        assert.throws(() => validate(backup({ songCatalog: null })), /Liedverzeichnis/);
+    });
+
     test('null bei einem Bild bedeutet "entfernen" und ist erlaubt', () => {
         assert.doesNotThrow(() => validate(backup({ images: { background: null, texture: null } })));
     });

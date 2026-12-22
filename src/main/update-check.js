@@ -72,14 +72,25 @@ async function checkForUpdates() {
         throw new Error(`GitHub antwortet mit Status ${response.status}`);
     }
 
-    const release = await response.json();
+    return evaluateRelease(await response.json(), current);
+}
+
+/**
+ * Bewertet die Antwort von /releases/latest.
+ * Pre-Releases (z. B. automatische Branch-Builds) und Entwürfe werden nie als Update angeboten –
+ * GitHub liefert sie dort ohnehin nicht, die Prüfung hier sichert das zusätzlich ab.
+ */
+function evaluateRelease(release, current, system) {
+    const none = { current, latest: null, updateAvailable: false, releasesUrl: RELEASES_PAGE };
+    if (!release || release.prerelease || release.draft) return none;
     const latest = String(release.tag_name || '').replace(/^v/i, '');
-    const asset = pickAsset(release.assets || []);
+    if (!/^\d+\.\d+\.\d+$/.test(latest)) return none;   // nur echte Versionen wie 1.2.3
+    const asset = pickAsset(release.assets || [], system);
 
     return {
         current,
         latest,
-        updateAvailable: !!latest && compareVersions(latest, current) > 0,
+        updateAvailable: compareVersions(latest, current) > 0,
         releaseName: release.name || `Version ${latest}`,
         releaseUrl: release.html_url || RELEASES_PAGE,
         releasesUrl: RELEASES_PAGE,
@@ -93,4 +104,4 @@ function isAllowedExternalUrl(url) {
     return typeof url === 'string' && url.startsWith(`https://github.com/${REPO}/`);
 }
 
-module.exports = { checkForUpdates, compareVersions, isAllowedExternalUrl, pickAsset, parseRepo };
+module.exports = { checkForUpdates, evaluateRelease, compareVersions, isAllowedExternalUrl, pickAsset, parseRepo };

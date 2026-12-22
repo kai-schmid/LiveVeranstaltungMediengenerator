@@ -12,6 +12,15 @@
 #
 # Tags mit Bindestrich (z.B. v1.3.0-beta.1) werden als Pre-Release veröffentlicht.
 # Existiert das Release schon, werden die Dateien ersetzt.
+#
+# Pre-Release je Branch: Jeder Push auf einen Branch außer main baut (nach grünen Tests) ein Pre-Release
+# zum Ausprobieren, z.B. für feature/graphics:
+#   Tag      prerelease-feature-graphics   (wird bei jedem Push ersetzt – kein Release-Stapel)
+#   Version  1.0.6-feature-graphics.42     (nächste Patch-Version + Branch + Build-Nummer)
+# Manuell: Actions -> "Release" -> "Run workflow" -> Branch wählen, Tag-Feld leer lassen.
+#
+# Pre-Releases werden NIE als Update angezeigt: Sie werden nicht als "latest" markiert,
+# und die Update-Prüfung der App fragt nur /releases/latest ab und ignoriert Pre-Releases zusätzlich.
 
 name: Release
 
@@ -19,34 +28,85 @@ on:
   push:
     tags:
       - 'v*.*.*'
+    branches:
+      - '**'
+      - '!main'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Vorhandener Tag, für den das Release gebaut werden soll (z.B. v0.1.0)'
-        required: true
+        description: 'Vorhandener Tag (z.B. v0.1.0). Leer lassen = Pre-Release vom gewählten Branch.'
+        required: false
+        default: ''
 
 permissions:
   contents: write   # zum Erstellen des Releases
 
-env:
-  # Tag aus dem Push bzw. aus der manuellen Eingabe
-  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-  cancel-in-progress: false
+  # Ein neuer Push auf denselben Branch ersetzt einen noch laufenden Branch-Build; Versions-Releases laufen immer zu Ende
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' && !inputs.tag }}
 
 jobs:
+  # Was wird gebaut? Versions-Release (Tag) oder Pre-Release eines Branches
+  prepare:
+    name: Vorbereiten
+    runs-on: ubuntu-latest
+    outputs:
+      kind: ${{ steps.info.outputs.kind }}
+      tag: ${{ steps.info.outputs.tag }}
+      version: ${{ steps.info.outputs.version }}
+      ref: ${{ steps.info.outputs.ref }}
+      title: ${{ steps.info.outputs.title }}
+    steps:
+      - name: Code auschecken (mit Tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Art, Tag und Version bestimmen
+        id: info
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$INPUT_TAG" ] || [ "$REF_TYPE" = "tag" ]; then
+            TAG="${INPUT_TAG:-$REF_NAME}"
+            echo "kind=release" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/tags/$TAG" >> "$GITHUB_OUTPUT"
+            echo "title=Liedertafel $TAG" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Branch-Name -> gültiger Versionszusatz (nur a-z, 0-9, -)
+          SLUG=$(echo "$REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)
+          # Letzte stabile Version (ohne Bindestrich) -> nächste Patch-Version
+          LAST=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+          LAST=${LAST:-v0.0.0}
+          IFS=. read -r MAJOR MINOR PATCH <<< "${LAST#v}"
+          VERSION="$MAJOR.$MINOR.$((PATCH + 1))-$SLUG.$RUN_NUMBER"
+          echo "kind=prerelease" >> "$GITHUB_OUTPUT"
+          echo "tag=prerelease-$SLUG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "ref=$SHA" >> "$GITHUB_OUTPUT"
+          echo "title=Liedertafel Pre-Release $VERSION ($REF_NAME)" >> "$GITHUB_OUTPUT"
+          echo "Pre-Release $VERSION aus Branch $REF_NAME (letzte stabile Version: $LAST)" >> "$GITHUB_STEP_SUMMARY"
+
   # Erst testen – schlägt ein Test fehl, wird nichts gebaut und kein Release veröffentlicht
   test:
     name: Tests
+    needs: prepare
     uses: ./.github/workflows/test.yml
     with:
-      ref: refs/tags/${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      ref: ${{ needs.prepare.outputs.ref }}
 
   build:
     name: Build (${{ matrix.name }})
-    needs: test
+    needs: [prepare, test]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -63,10 +123,10 @@ jobs:
             target: --linux
 
     steps:
-      - name: Code des Tags auschecken
+      - name: Code auschecken
         uses: actions/checkout@v4
         with:
-          ref: refs/tags/${{ env.RELEASE_TAG }}
+          ref: ${{ needs.prepare.outputs.ref }}
 
       - name: Node.js einrichten
         uses: actions/setup-node@v4
@@ -74,9 +134,11 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Version aus Tag übernehmen
+      - name: Version übernehmen
         shell: bash
-        run: npm version "${RELEASE_TAG#v}" --no-git-tag-version --allow-same-version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       - name: rpm-Werkzeuge installieren
         if: runner.os == 'Linux'
@@ -124,7 +186,7 @@ jobs:
 
   release:
     name: GitHub-Release erstellen
-    needs: build
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
       - name: Pakete herunterladen
@@ -143,21 +205,41 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          KIND: ${{ needs.prepare.outputs.kind }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TITLE: ${{ needs.prepare.outputs.title }}
+          SHA: ${{ needs.prepare.outputs.ref }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          PRERELEASE=""
-          if [[ "$RELEASE_TAG" == *-* ]]; then PRERELEASE="--prerelease"; fi
-
-          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            echo "Release $RELEASE_TAG existiert bereits – Dateien werden ersetzt."
-            gh release upload "$RELEASE_TAG" dist/* --clobber
-            gh release edit "$RELEASE_TAG" --draft=false
-          else
+          if [ "$KIND" = "prerelease" ]; then
+            # Branch-Pre-Release: das vorige dieses Branches samt Tag ersetzen.
+            # --latest=false: wird nie zum "neuesten Release" -> die App zeigt es nicht als Update an.
+            gh release delete "$RELEASE_TAG" --cleanup-tag --yes > /dev/null 2>&1 || true
             gh release create "$RELEASE_TAG" dist/* \
-              --title "Liedertafel $RELEASE_TAG" \
-              --generate-notes \
-              --verify-tag \
-              $PRERELEASE
+              --target "$SHA" \
+              --title "$TITLE" \
+              --notes "Automatischer Test-Build aus dem Branch \`$BRANCH\` (Commit ${SHA:0:7}), Version $VERSION. Nur zum Ausprobieren – wird in der App nicht als Update angeboten und beim nächsten Push auf den Branch ersetzt." \
+              --prerelease \
+              --latest=false
+          else
+            PRERELEASE=""
+            LATEST="--latest"
+            if [[ "$RELEASE_TAG" == *-* ]]; then PRERELEASE="--prerelease"; LATEST="--latest=false"; fi
+
+            if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+              echo "Release $RELEASE_TAG existiert bereits – Dateien werden ersetzt."
+              gh release upload "$RELEASE_TAG" dist/* --clobber
+              gh release edit "$RELEASE_TAG" --draft=false
+            else
+              gh release create "$RELEASE_TAG" dist/* \
+                --title "$TITLE" \
+                --generate-notes \
+                --verify-tag \
+                $LATEST \
+                $PRERELEASE
+            fi
           fi
 
-          echo "### Release $RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Release $RELEASE_TAG ($VERSION)" >> "$GITHUB_STEP_SUMMARY"
           echo "https://github.com/$GH_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"

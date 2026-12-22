@@ -1,6 +1,6 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { compareVersions, isAllowedExternalUrl, pickAsset, parseRepo } = require('../../src/main/update-check');
+const { compareVersions, evaluateRelease, isAllowedExternalUrl, pickAsset, parseRepo } = require('../../src/main/update-check');
 const pkg = require('../../package.json');
 
 describe('compareVersions', () => {
@@ -95,5 +95,33 @@ describe('pickAsset', () => {
 
     test('ohne passende Datei gibt es kein Ergebnis', () => {
         assert.equal(pickAsset([], { platform: 'win32', arch: 'x64', env: {} }), undefined);
+    });
+});
+
+describe('evaluateRelease', () => {
+    const win = { platform: 'win32', arch: 'x64', env: {} };
+    const assets = [{ name: 'Liedertafel-1.1.0-win-x64-setup.exe', browser_download_url: 'https://example/setup.exe' }];
+
+    test('bietet ein neueres stabiles Release an', () => {
+        const r = evaluateRelease({ tag_name: 'v1.1.0', prerelease: false, draft: false, assets }, '1.0.5', win);
+        assert.equal(r.updateAvailable, true);
+        assert.equal(r.latest, '1.1.0');
+        assert.equal(r.downloadUrl, 'https://example/setup.exe');
+    });
+
+    test('Pre-Releases und Entwürfe werden nie als Update angezeigt', () => {
+        assert.equal(evaluateRelease({ tag_name: 'v1.1.0-beta.1', prerelease: true, assets }, '1.0.5', win).updateAvailable, false);
+        assert.equal(evaluateRelease({ tag_name: 'v1.1.0', prerelease: true, assets }, '1.0.5', win).updateAvailable, false);
+        assert.equal(evaluateRelease({ tag_name: 'v1.1.0', draft: true, assets }, '1.0.5', win).updateAvailable, false);
+    });
+
+    test('Branch-Builds (Tag prerelease-…) und Tags mit Zusatz gelten nicht als Version', () => {
+        assert.equal(evaluateRelease({ tag_name: 'prerelease-feature-graphics', assets }, '1.0.5', win).updateAvailable, false);
+        assert.equal(evaluateRelease({ tag_name: 'v1.0.6-feature-graphics.42', assets }, '1.0.5', win).updateAvailable, false);
+    });
+
+    test('wer einen Branch-Build nutzt, bekommt das nächste stabile Release angeboten', () => {
+        assert.equal(evaluateRelease({ tag_name: 'v1.0.6', assets }, '1.0.6-feature-graphics.42', win).updateAvailable, true);
+        assert.equal(evaluateRelease({ tag_name: 'v1.0.5', assets }, '1.0.6-feature-graphics.42', win).updateAvailable, false);
     });
 });

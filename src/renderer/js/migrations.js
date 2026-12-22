@@ -18,6 +18,9 @@ function copyIfMissing(newKey, oldKey) {
 function runMigrations() {
     TEXTURE_FROM_SHARED.forEach(([newKey, oldKey]) => copyIfMissing(newKey, oldKey));
 
+    // Timer-Stil liegt jetzt auf der Design-Seite
+    copyIfMissing('thTmStyle', 'tmStyle');
+
     // Checkbox "Custom Randfarbe" -> Auswahl "Rand & Leisten"
     if (storage.get('borderMode') === null && storage.get('useCustomBorder') === 'true') {
         storage.set('borderMode', 'custom');

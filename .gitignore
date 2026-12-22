@@ -1,3 +1,7 @@
+Folder for local development environment files
+.env.local
+After_Effects/
+
 # Logs
 logs
 *.log
@@ -151,3 +155,5 @@ vite.config.ts.timestamp-*
 # Liedertafel (lokal)
 # Ausgabe von electron-packager
 Liedertafel-win32-x64/
+# After-Effects-Vorlagen (Videos & Projekte, > 1 GB) – nur als Vorbild für den festlichen Stil, nicht ins Repository
+After_Effects/

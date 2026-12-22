@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const { runTallyWebTests } = require('./tally-web-tests');
+const { runGraphicsWebTests } = require('./graphics-web-tests');
 
 // Ohne Nutzerinteraktion dürfen Videos sonst nicht starten (die Tally-Seite spielt ein Wach-halten-Video)
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -25,9 +26,16 @@ app.whenReady().then(() => {
         } catch (err) {
             console.error('✖ Tally-Website-Tests abgebrochen:', err);
         }
+        // Danach: Browser-Tests der Grafik-Ausgabe (Browser-Quelle)
+        let gfx = { passed: 0, failed: 1 };
+        try {
+            gfx = await runGraphicsWebTests(line => console.log(line));
+        } catch (err) {
+            console.error('✖ Grafik-Ausgabe-Tests abgebrochen:', err);
+        }
         clearTimeout(timer);
-        const passed = render.passed + web.passed;
-        const failed = render.failed + web.failed;
+        const passed = render.passed + web.passed + gfx.passed;
+        const failed = render.failed + web.failed + gfx.failed;
         console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
         app.exit(failed === 0 && passed > 0 ? 0 : 1);
     });

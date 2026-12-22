@@ -151,6 +151,26 @@ test('Liednummern werden gezeichnet', () => {
     assert.ok(colorDistance(withText, empty) > 20, 'Bereich der Nummer muss sich durch den Text ändern');
 });
 
+test('Liedtitel erscheint nur, wenn eingeschaltet, rechts neben den Strophen', () => {
+    const songs = [{ nr: '104', color: 'transparent', str: '1', title: 'Lobe den Herren, den mächtigen König der Ehren' }];
+    const off = makeConfig({ board: { style: 'dark' } });
+    const on = makeConfig({ board: { style: 'dark' }, text: { showTitles: true, titleSize: 60 } });
+    const r = rectFor(on);
+    const rows = songRows(r, 1, 1);
+    // Bereich rechts der Strophen in der ersten Zeile
+    const area = [r.x + 900, rows[0].y + rows[0].h * 0.25, 500, rows[0].h * 0.5];
+    const without = average(render(off, songs), ...area);
+    const withTitle = average(render(on, songs), ...area);
+    assert.ok(colorDistance(without, withTitle) > 10, 'Titel muss den Bereich verändern');
+    // Rechts neben der Tafel bleibt alles frei (Titel wird gekürzt)
+    assert.equal(pixel(render(on, songs), r.x + r.w + 5, rows[0].y + rows[0].h / 2).a, 0);
+});
+
+test('unbekannte Schrift fällt auf Arial zurück und bricht nichts', () => {
+    const canvas = render(makeConfig({ text: { font: 'Gibt "es" nicht;' } }));
+    assert.equal(canvas.width, 1920);
+});
+
 test('alle Tafel-Stile, Text-Darstellungen und Rand-Varianten zeichnen ohne Fehler', () => {
     const borderModes = ['style', 'custom', 'wood', 'texture'];
     const songs = [{ nr: 'EG 104', color: '#C62828', str: '1, 2-5' }, { nr: '7', color: 'transparent', str: '' }];

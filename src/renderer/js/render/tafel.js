@@ -17,7 +17,8 @@ const LAYOUT = {
     colorBoxInsetY: 18,
     numberX: 180,
     numberFontSize: 95,
-    strophenX: 590
+    strophenX: 590,
+    titleRightPadding: 50
 };
 
 function boardRect(cfg, s) {
@@ -80,7 +81,9 @@ function drawSongs(ctx, rect, s, cfg, songs, rows, images) {
             centerY: row.y + row.h / 2,
             rowH: row.h,
             numberFontPx: Math.min(LAYOUT.numberFontSize * s, maxFontPx),
-            strophenFontPx: Math.min(cfg.text.strophenSize * s, maxFontPx)
+            strophenFontPx: Math.min(cfg.text.strophenSize * s, maxFontPx),
+            titleFontPx: Math.min((cfg.text.titleSize || 55) * s, maxFontPx),
+            maxRight: rect.x + rect.w - LAYOUT.titleRightPadding * sx
         }, darkText);
     });
 }
@@ -88,7 +91,7 @@ function drawSongs(ctx, rect, s, cfg, songs, rows, images) {
 /**
  * @param canvas Ziel-Canvas (wird auf die gewählte Auflösung gesetzt)
  * @param cfg    Ergebnis von readRenderConfig()
- * @param songs  [{ nr, color, str }] – nur Lieder mit Nummer
+ * @param songs  [{ nr, color, str, title? }] – nur Lieder mit Nummer
  * @param images { background: Image|null, texture: Image|null }
  */
 function renderTafel(canvas, cfg, songs, images) {

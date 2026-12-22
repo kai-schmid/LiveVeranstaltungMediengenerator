@@ -21,8 +21,9 @@ function qrDataUrl(text) {
 
 let qrUrl = null;
 
-async function openQr(url) {
+async function openQr(url, title = '📱 Tally-Licht auf Handy/Tablet öffnen') {
     qrUrl = url;
+    el('qrTitle').textContent = title;
     el('qrUrl').textContent = url;
     el('qrCopyBtn').textContent = '📋 Adresse kopieren';
     el('qrImage').src = await qrDataUrl(url);
