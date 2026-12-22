@@ -478,7 +478,7 @@ npm run test:render  # Render-Tests: Tafel, Tally-Website und Grafik-Ausgabe in 
 npm run test:all     # beides nacheinander
 ```
 
-- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich und Download-Auswahl der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes), Grafiken (Timer-Logik inkl. Automatik, Programm-Zustand, Lied-Vorlagen, Liedverzeichnis-CSV, Asset-Speicher, Grafik-Webserver), Chroma-Key am ATEM (Farbumrechnung, Befehle an einen simulierten ATEM), festlicher Stil (Hervorhebungen, Symbole, Zeitablauf, Symbol-Auswahl).
+- **Unit-Tests** (`test/unit/`, Node-Test-Runner, keine zusätzlichen Pakete): Versionsvergleich, Download-Auswahl und Bewertung von Releases (Pre-Releases werden nie angeboten) der Update-Prüfung, Prüfung von Sicherungsdateien beim Import, Migration alter Einstellungen, Tafel-Geometrie (Größe, Seitenverhältnis, Zeilen), Farb- und Zahlen-Hilfen, Zerlegung für Ziffern-Karten, Tally (Auswertung des ATEM-Zustands, Webserver mit Live-Updates, Sperre gegen Dateizugriffe, Start/Stopp des Dienstes), Grafiken (Timer-Logik inkl. Automatik, Programm-Zustand, Lied-Vorlagen, Liedverzeichnis-CSV, Asset-Speicher, Grafik-Webserver), Chroma-Key am ATEM (Farbumrechnung, Befehle an einen simulierten ATEM), festlicher Stil (Hervorhebungen, Symbole, Zeitablauf, Symbol-Auswahl).
 - **Render-Tests** (`test/render/`): laufen in einem unsichtbaren Electron-Fenster mit echtem Canvas, z. B. ob die Leiste über der ersten Reihe an-/abschaltbar ist, ob sich der Holz-Textur-Rahmen einfärben lässt, ob Fotos mit senkrechter Maserung für den Rahmen gedreht werden und ob Breite/Höhe den freien Platz richtig lassen. Dazu Browser-Tests der Tally-Website mit simuliertem ATEM: Farben, Live-Umschalten, Vollbild, gemerkte Adresse, Wach-halten-Video (läuft und ist groß genug) und Verhalten bei Verbindungsabbruch. Außerdem Browser-Tests der Grafik-Ausgabe über den echten Webserver: Bauchbinde, Ticker, Timer mit Uhrabgleich, Logos, Chroma-Hintergrund, Key-Modus, Trennung von Key-Ausgabe (nie Tafel) und Liedtafel (nur freigegebene Einblendungen), Design je Einblendungsart und festlicher Stil (Schreibmaschine, Hervorhebung, Symbol, eigene Ausblend-Animation).
 
 GitHub Actions führt beide bei jedem Push aus (`.github/workflows/test.yml`).
@@ -491,6 +491,10 @@ git push origin v0.2.0
 ```
 
 Tags mit Bindestrich (z. B. `v1.0.0-beta.1`) werden als Pre-Release veröffentlicht und nicht als Update angeboten.
+
+**Pre-Release je Branch:** Jeder Push auf einen anderen Branch als `main` baut nach grünen Tests automatisch ein Pre-Release zum Ausprobieren – ohne eigenen Tag. Für `feature/graphics` heißt es z. B. *Liedertafel Pre-Release 1.0.6-feature-graphics.42* (nächste Patch-Version + Branch + Build-Nummer) mit dem Tag `prerelease-feature-graphics`. Ein neuer Push auf denselben Branch **ersetzt** es, es sammeln sich also keine alten Test-Builds an. Von Hand: *Actions → Release → Run workflow*, Branch wählen und das Tag-Feld leer lassen.
+
+Pre-Releases werden **nie als Update angezeigt**: Sie sind auf GitHub nicht als „Latest“ markiert, die App fragt nur das neueste stabile Release ab und ignoriert Pre-Releases, Entwürfe und Tags ohne reine Versionsnummer zusätzlich selbst. Wer ein Pre-Release installiert hat, bekommt dagegen das nächste stabile Release ganz normal angeboten.
 
 ### Projektaufbau
 
