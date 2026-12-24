@@ -136,7 +136,8 @@ function readGraphicsConfig() {
                 particles: value('thFxParticles'),
                 particleColor: value('thFxParticleColor'),
                 uppercase: checked('thFxUpper'),
-                glow: checked('thFxGlow')
+                glow: checked('thFxGlow'),
+                mirror: value('thFxMirror') || 'auto'
             }
         },
         background: {

@@ -422,8 +422,9 @@
      * Inhalt der Gruppe setzen.
      * @param opts { line1, line2, iconSrc, look, textureUrl, typewriter: Zeile 2 als Einzelzeichen }
      */
-    function updateGroup(group, { line1, line2, iconSrc, look, textureUrl, typewriter = true }) {
+    function updateGroup(group, { line1, line2, iconSrc, look, textureUrl, typewriter = true, mirror = false }) {
         applyLook(group, look, textureUrl);
+        group.classList.toggle('fx-mirror', !!mirror);
         const l1 = group.querySelector('.fx-line1');
         const l2 = group.querySelector('.fx-line2');
         if (l1.dataset.text !== (line1 || '')) {
@@ -471,6 +472,12 @@
         { transform: 'translateX(-100%)', filter: 'url(#fx-motion-blur)', offset: 1 }
     ];
 
+    /** Gespiegelte Variante: Balken gleiten nach links heraus (Sechseck rechts) */
+    const mirrorFrames = frames => frames.map(k => ({ ...k, transform: k.transform.replace('translateX(-', 'translateX(') }));
+    const SLIDE_IN_M = mirrorFrames(SLIDE_IN);
+    const SLIDE_OUT_M = mirrorFrames(SLIDE_OUT);
+    const isMirrored = group => group.classList.contains('fx-mirror');
+
     /** SVG-Filter für die waagerechte Bewegungsunschärfe einmal ins Dokument legen */
     function ensureFilters(doc) {
         if (!doc || doc.getElementById('fx-motion-blur')) return;
@@ -489,8 +496,9 @@
         const t = TIMING.in;
         anim(group.querySelector('.fx-hex'), HEX_KEYFRAMES, t.hex, 'linear');
         ensureFilters(group.ownerDocument);
-        anim(group.querySelector('.fx-bar1 .fx-slide'), SLIDE_IN, t.bar1, EASE_OUT);
-        anim(group.querySelector('.fx-bar2 .fx-slide'), SLIDE_IN, t.bar2, EASE_OUT);
+        const slideIn = isMirrored(group) ? SLIDE_IN_M : SLIDE_IN;
+        anim(group.querySelector('.fx-bar1 .fx-slide'), slideIn, t.bar1, EASE_OUT);
+        anim(group.querySelector('.fx-bar2 .fx-slide'), slideIn, t.bar2, EASE_OUT);
         anim(group.querySelector('.fx-line1'), [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }], t.line1, EASE_OUT);
         const chars = group.querySelectorAll('.fx-line2 .fx-ch');
         if (chars.length) {
@@ -521,8 +529,9 @@
         }
         anim(group.querySelector('.fx-line1'), [{ transform: 'translateY(0)' }, { transform: 'translateY(110%)' }], t.line1, EASE_IN);
         ensureFilters(group.ownerDocument);
-        anim(group.querySelector('.fx-bar1 .fx-slide'), SLIDE_OUT, t.bar1, EASE_IN);
-        anim(group.querySelector('.fx-bar2 .fx-slide'), SLIDE_OUT, t.bar2, EASE_IN);
+        const slideOut = isMirrored(group) ? SLIDE_OUT_M : SLIDE_OUT;
+        anim(group.querySelector('.fx-bar1 .fx-slide'), slideOut, t.bar1, EASE_IN);
+        anim(group.querySelector('.fx-bar2 .fx-slide'), slideOut, t.bar2, EASE_IN);
         anim(group.querySelector('.fx-hex'), [...HEX_KEYFRAMES].reverse().map((k, i, all) => ({ ...k, offset: 1 - HEX_KEYFRAMES[all.length - 1 - i].offset })), t.hex, 'linear');
         return OUT_TOTAL;
     }

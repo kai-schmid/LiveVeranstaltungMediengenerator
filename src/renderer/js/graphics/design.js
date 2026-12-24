@@ -27,7 +27,7 @@ function overlayIds({ prefix, logo, text }) {
 // Festlicher Stil (Sechseck) – gehört ebenfalls zum Design, damit Jahreszeit-Vorlagen alles mitbringen
 const FESTIVE_IDS = [
     'thFxDark', 'thFxDark2', 'thFxTexture', 'thFxLight', 'thFxLightOpacity', 'thFxText1', 'thFxText2', 'thFxHighlight',
-    'thFxFont1', 'thFxFont2', 'thFxParticles', 'thFxParticleColor', 'thFxUpper', 'thFxGlow'
+    'thFxFont1', 'thFxFont2', 'thFxParticles', 'thFxParticleColor', 'thFxUpper', 'thFxGlow', 'thFxMirror'
 ];
 
 // Auch die Höhe der Bauchbinde gehört zum Design (der festliche Stil sitzt tiefer)

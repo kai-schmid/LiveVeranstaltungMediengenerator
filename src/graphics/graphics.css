@@ -486,6 +486,15 @@
 /* Symbole aus der App haben ein festes Seitenverhältnis 1:1 */
 .fx-icon.fx-icon-builtin { width: 62%; height: 62%; max-width: none; max-height: none; }
 
+/* Gespiegelt: Sechseck rechts, Balken laufen nach links, Pfeilspitzen zeigen nach links */
+.fx-group.fx-mirror { padding-left: 0; padding-right: calc(96px * var(--s)); }
+.fx-mirror .fx-bar { margin-left: auto; }
+.fx-mirror .fx-hex { left: auto; right: 0; }
+.fx-mirror .fx-shape1 { clip-path: polygon(calc(15px * var(--s)) 0, 100% 0, 100% 100%, calc(15px * var(--s)) 100%, 0 50%); }
+.fx-mirror .fx-shape2 { clip-path: polygon(calc(17px * var(--s)) 0, 100% 0, 100% 100%, calc(17px * var(--s)) 100%, 0 50%); }
+.fx-mirror .fx-clip { padding-left: calc(46px * var(--s)); padding-right: calc(112px * var(--s)); }
+.fx-mirror .fx-line2 { padding-left: calc(33px * var(--s)); padding-right: calc(112px * var(--s)); }
+
 /* Bauchbinde im festlichen Stil: eigene Animation (JS), keine allgemeine */
 .gfx-lt--festive.gfx-anim { opacity: 1; transition: none; translate: none; clip-path: none; }
 .gfx-lt--festive .gfx-lt-box { display: none; }
@@ -565,3 +574,18 @@
 
 .gfx-ticker-style-festive > .fx-dark { position: absolute; inset: 0; z-index: 0; }
 .gfx-ticker-style-festive > .gfx-ticker-label, .gfx-ticker-style-festive > .gfx-ticker-track { z-index: 1; }
+
+/* Ticker und Nachricht gespiegelt: Beschriftung rechts, Pfeil nach links */
+.gfx-ticker-style-festive.fx-mirror { flex-direction: row-reverse; }
+.gfx-ticker-style-festive.fx-mirror .gfx-ticker-label {
+    padding-right: calc(30px * var(--s));
+    padding-left: calc(46px * var(--s));
+    clip-path: polygon(calc(17px * var(--s)) 0, 100% 0, 100% 100%, calc(17px * var(--s)) 100%, 0 50%);
+}
+.gfx-msg-style-festive.fx-mirror .gfx-msg-box { text-align: right; }
+.gfx-msg-style-festive.fx-mirror .gfx-msg-title {
+    padding: calc(12px * var(--s)) calc(40px * var(--s)) calc(10px * var(--s)) calc(60px * var(--s));
+    clip-path: polygon(calc(18px * var(--s)) 0, 100% 0, 100% 100%, calc(18px * var(--s)) 100%, 0 50%);
+}
+.gfx-msg-style-festive.fx-mirror .gfx-msg-text { text-align: left; }
+.gfx-msg-style-festive.fx-mirror .gfx-msg-logo { margin-left: auto; }
