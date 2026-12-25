@@ -211,11 +211,35 @@ async function runGraphicsWebTests(log) {
             // Timer im festlichen Stil: Zeit steht in Zeile 2, Uhr-Symbol im Sechseck
             hub.setState(baseState({ theme, lowerThird: lt, timer: { mode: 'countdown', durationMs: 90000, running: false, startedAt: 0, accumulatedMs: 0, label: 'Beginn', endText: '', warnSeconds: 0, position: 'tr', size: 100 } }));
             await waitFor(win, `document.querySelector('.gfx-timer-style-festive .fx-line2')?.textContent === '1:30'`);
+            // Automatisch gespiegelt: Timer oben rechts ja, Bauchbinde links nein
+            assert.equal(await js(win, `document.querySelector('.gfx-timer .fx-group').classList.contains('fx-mirror')`), true);
+            assert.equal(await q(`n.querySelector('.fx-group').classList.contains('fx-mirror')`), false);
             // Ausblenden: eigene Animation, danach ist alles entfernt
             hub.setState(baseState({ theme }));
             await wait(300);
             assert.equal(await js(win, `!!document.querySelector('.gfx-lt--festive')`), true, 'bleibt während der Ausblend-Animation stehen');
             await waitFor(win, `!document.querySelector('.gfx-lt--festive') && !document.querySelector('.gfx-timer')`, 3000);
+        }],
+        ['Festlicher Stil gespiegelt: Sechseck rechts, abschaltbar', async () => {
+            const festive = { dark: '#00032a', dark2: '#14214a', light: '#f5f6f8', lightOpacity: 0.7, text1: '#02042d', text2: '#ffffff', highlight: '#eba465', particles: 'none', uppercase: true, glow: true, mirror: 'auto' };
+            const theme = { ...baseState().theme, overlays: { lowerThird: { style: 'festive', anim: '', logo: null, custom: null } }, festive };
+            const lt = { id: 'fxm', line1: 'Predigt', line2: 'Pastor Muster', position: 'right', bottom: 4, icon: { builtin: 'bible' } };
+            hub.setState(baseState({ theme, lowerThird: lt }));
+            await waitFor(win, `document.querySelector('.gfx-lt--festive .fx-group.fx-mirror')`);
+            await wait(1600);
+            const geo = await js(win, `(() => {
+                const g = document.querySelector('.gfx-lt--festive .fx-group');
+                const hex = g.querySelector('.fx-hex').getBoundingClientRect();
+                const bar = g.querySelector('.fx-bar2').getBoundingClientRect();
+                return { hexLeft: hex.left, barRight: bar.right, barLeft: bar.left };
+            })()`);
+            assert.ok(geo.hexLeft > geo.barLeft, 'Sechseck rechts vom Balkenanfang');
+            assert.ok(geo.barRight > geo.hexLeft, 'Balken laufen unter dem Sechseck aus');
+            // "Nie": auch rechts nicht gespiegelt
+            hub.setState(baseState({ theme: { ...theme, festive: { ...festive, mirror: 'off' } }, lowerThird: lt }));
+            await waitFor(win, `!document.querySelector('.gfx-lt--festive .fx-group').classList.contains('fx-mirror')`);
+            hub.setState(baseState({ theme }));
+            await waitFor(win, `!document.querySelector('.gfx-lt--festive')`, 3000);
         }],
         ['Key-Ausgabe: Grafik weiß auf schwarz, Hintergrundfarbe entfällt', async () => {
             hub.setState(baseState({

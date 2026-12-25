@@ -769,7 +769,14 @@
                     </select>
                 </div>
                 <div class="color-inline"><input type="color" id="thFxParticleColor" value="#ffffff" data-setting="gfx"><label for="thFxParticleColor">Farbe des Effekts</label></div>
-                <div></div>
+                <div>
+                    <label for="thFxMirror">Spiegeln</label>
+                    <select id="thFxMirror" data-setting="gfx">
+                        <option value="auto" selected>Automatisch (bei Position rechts)</option>
+                        <option value="off">Nie (Sechseck links)</option>
+                        <option value="on">Immer (Sechseck rechts)</option>
+                    </select>
+                </div>
                 <label class="inline-check"><input type="checkbox" id="thFxUpper" checked data-setting="gfx"> <span>GROSSBUCHSTABEN</span></label>
                 <label class="inline-check"><input type="checkbox" id="thFxGlow" checked data-setting="gfx"> <span>Leuchten (Text & Symbol)</span></label>
             </div>

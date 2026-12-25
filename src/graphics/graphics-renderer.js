@@ -235,6 +235,17 @@
             return (state && state.theme && state.theme.festive) || {};
         }
 
+        /**
+         * Spiegeln (Sechseck rechts): 'on' immer, 'off' nie,
+         * 'auto' (Standard) nur wenn die Einblendung rechts steht.
+         */
+        function festiveMirror(atRight) {
+            const mode = festiveLook().mirror || 'auto';
+            if (mode === 'on') return true;
+            if (mode === 'off') return false;
+            return !!atRight;
+        }
+
         function festiveTexture() {
             const look = festiveLook();
             if (look.texture) return assetUrl(look.texture);
@@ -374,7 +385,8 @@
                     const icon = lt.icon || (d.logo ? { file: d.logo } : null);
                     Festive.updateGroup(group, {
                         line1: lt.line1, line2: lt.line2, iconSrc: updateGroupIcon(group, icon),
-                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: true
+                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: true,
+                        mirror: festiveMirror(lt.position === 'right')
                     });
                     return;
                 }
@@ -427,6 +439,7 @@
                 title.hidden = !msg.title;
                 if (festive) {
                     Festive.applyLook(node, festiveLook(), festiveTexture());
+                    node.classList.toggle('fx-mirror', festiveMirror(false));
                     setText(node.querySelector('.fx-msg-body'), msg.text);
                     Festive.updateSurface(node.querySelector('.gfx-msg-text > .fx-dark'), festiveLook());
                 } else {
@@ -538,7 +551,8 @@
                     const l2 = group.querySelector('.fx-line2');
                     Festive.updateGroup(group, {
                         line1: t.label, line2: l2.textContent || ' ', iconSrc: updateGroupIcon(group, icon),
-                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: false
+                        look: festiveLook(), textureUrl: festiveTexture(), typewriter: false,
+                        mirror: festiveMirror(['tr', 'r', 'br'].includes(t.position))
                     });
                 }
             });
@@ -597,6 +611,7 @@
                 if (festive) {
                     Festive.applyLook(n, festiveLook(), festiveTexture());
                     Festive.updateSurface(n.querySelector('.fx-ticker-bg'), festiveLook());
+                    n.classList.toggle('fx-mirror', festiveMirror(false));
                 }
             });
 
